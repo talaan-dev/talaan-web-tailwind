@@ -8,3 +8,6 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+  - package-ecosystem: docker # the digest-pinned base images in Dockerfile
+    directory: /
+    schedule: { interval: weekly }

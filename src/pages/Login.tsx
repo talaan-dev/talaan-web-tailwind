@@ -65,7 +65,7 @@ export function LoginPage() {
           </div>
           <Button type="submit" disabled={busy} className="w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
         </form>
-        {usingMock && <p className="mt-4 text-xs text-muted-foreground">Prototype: sign in as <code>maria</code> or <code>carla</code> with <code>Old-password-1</code>.</p>}
+        {usingMock && <p data-mock-hint className="mt-4 text-xs text-muted-foreground">Prototype: sign in as <code>maria</code> or <code>carla</code> with <code>Old-password-1</code>.</p>}
       </div>
     </main>
   )

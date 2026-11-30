@@ -38,12 +38,28 @@ jobs:
             org.opencontainers.image.title=talaan-web-tailwind
             org.opencontainers.image.description=Static files of Talaan's optional Tailwind web UI, copied by an initContainer
             org.opencontainers.image.licenses=Apache-2.0
+      # Check the image before anything is pushed or attested, so a bad tag never ships.
+      - name: Build amd64 for the check
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: ui:check
+          cache-to: type=gha,mode=max
+      - name: Runs as 65532, read-only, copies the UI, no node inside
+        run: |
+          [ "$(docker image inspect ui:check --format '{{.Config.User}}')" = "65532:65532" ]
+          d="$(mktemp -d)" && chmod 0777 "$d"
+          docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:check
+          test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
+          docker run --rm --entrypoint /bin/sh ui:check -c '! command -v node && ! command -v npm'
       - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          cache-from: type=gha
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           sbom: true # SPDX SBOM attached to the image

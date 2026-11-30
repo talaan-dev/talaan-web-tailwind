@@ -55,4 +55,4 @@ jobs:
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:test
           test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
           [ "$(stat -c %u "$d/index.html")" = 65532 ]
-          ! docker run --rm --entrypoint /bin/sh ui:test -c 'command -v node npm' 2>/dev/null
+          docker run --rm --entrypoint /bin/sh ui:test -c '! command -v node && ! command -v npm'
