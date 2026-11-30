@@ -181,7 +181,8 @@ export const mockApi = {
     await wait(null)
     if (!csrfIssued) throw new ApiError(403, PROBLEM.csrf, 'Your session token is missing. Reload the page and try again.')
     const now = Date.now()
-    if (lockedUntil > now) throw new ApiError(423, PROBLEM.locked, 'Your account is locked.', Math.ceil((lockedUntil - now) / 1000))
+    // Lockout looks exactly like throttling from outside, as in core.
+    if (lockedUntil > now) throw new ApiError(429, PROBLEM.throttled, 'Too many attempts.', Math.ceil((lockedUntil - now) / 1000))
     if (throttledUntil > now) throw new ApiError(429, PROBLEM.throttled, 'Too many attempts.', Math.ceil((throttledUntil - now) / 1000))
     if (body.current !== MOCK_CURRENT) {
       wrong++

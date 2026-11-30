@@ -65,9 +65,8 @@ export function PasswordPage() {
       if (err.type === PROBLEM.wrongCurrent) setErrors({ current: "That's not your current password. Check it and try again." })
       else if (err.type === PROBLEM.noSession) setBanner({ text: 'Your session has ended. Sign in again, then change your password.' })
       else if (err.type === PROBLEM.policy) setErrors({ next: err.detail }) // the server's rule wins over our checklist
-      else if (err.type === PROBLEM.throttled) setBanner({ text: `Too many attempts. Wait ${wait(err.retryAfter ?? 60)}, then try again.`, until })
-      else if (err.type === PROBLEM.locked)
-        setBanner({ text: `Your account is locked after too many wrong passwords. Wait ${wait(err.retryAfter ?? 900)}, or ask an admin to unlock it.`, until })
+      else if (err.type === PROBLEM.throttled)
+        setBanner({ text: `Too many attempts. Wait ${wait(err.retryAfter ?? 60)}, then try again. If it keeps happening, ask an admin.`, until })
       else setBanner({ text: err.detail })
     } finally {
       setBusy(false)

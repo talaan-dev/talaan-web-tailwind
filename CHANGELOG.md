@@ -24,16 +24,17 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
     the leader and voter list; Raft reports no other per-member state). Refreshed every 10 seconds,
     with a clear state for a server that runs on its own.
   - Change password: current password required, live policy checklist, and clear
-    wrong-password, throttle and lockout messages.
+    wrong-password and too-many-attempts messages (lockout is reported as throttling, so the
+    UI never reveals whether an account is locked).
   - Command palette (Ctrl K / ⌘K) for people and actions.
   - Light and dark themes (follows the system by default) and reduced-motion support.
 - Mock API shaped like Talaan's JSON (`docs/API-NEEDS.md`).
 - API client for Talaan's `/ui/api`: same-origin credentials, the CSRF token on every write,
-  problem+json errors typed by `type`, no retries on writes (reads retry once on network or 5xx),
-  requests cancelled when you leave a page, and a sign-in redirect that only returns to paths
-  under `/ui/`. A contract test keeps the client and `docs/API-NEEDS.md` in step.
-  The CSRF token follows the session cookie: it is picked up again after sign-in and after a
-  password change, and a write refused for a stale token is retried once with a fresh one.
+  problem+json errors typed by `type`, requests cancelled when you leave a page, and a sign-in
+  redirect that only returns to paths under `/ui/`. Writes are never retried, except once after a
+  403 `csrf` refusal, which the server guarantees was not applied; reads retry once on network or
+  5xx errors. The CSRF token follows the session cookie and is picked up again after sign-in and
+  after a password change. A contract test keeps the client and `docs/API-NEEDS.md` in step.
 - Sign-in page and sign out. Signing out ends the session in this browser.
 - Development proxy: `VITE_API=http npm run dev` forwards `/ui/api` to `TALAAN_URL`.
 - Tests: unit (Vitest) and end-to-end (Playwright) with axe accessibility checks and a strict-CSP

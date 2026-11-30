@@ -46,8 +46,8 @@ export const PROBLEM = {
   csrf: 'urn:talaan:problem:csrf', // 403: missing or wrong X-CSRF-Token, or a cross-site request
   wrongCurrent: 'urn:talaan:problem:wrong-current-password', // 403
   policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
-  locked: 'urn:talaan:problem:locked', // 423 + Retry-After
-  throttled: 'urn:talaan:problem:throttled', // 429 + Retry-After
+  // 429 + Retry-After, for throttling AND lockout: core deliberately doesn't reveal which (Carl).
+  throttled: 'urn:talaan:problem:throttled',
   notClustered: 'urn:talaan:problem:not-clustered', // 404 on /cluster: a single server
 } as const
 

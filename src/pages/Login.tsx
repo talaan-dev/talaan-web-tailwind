@@ -36,8 +36,8 @@ export function LoginPage() {
       ;(e.target as HTMLFormElement).password.value = ''
       setError(
         err.type === PROBLEM.invalidCredentials ? "That username and password don't match. Check both and try again."
-        : err.type === PROBLEM.throttled ? `Too many attempts. Wait ${Math.ceil((err.retryAfter ?? 60) / 60)} minute(s), then try again.`
-        : err.type === PROBLEM.locked ? 'This account is locked after too many wrong passwords. Wait, or ask an admin to unlock it.'
+        : err.type === PROBLEM.throttled
+          ? `Too many attempts. Wait ${Math.ceil((err.retryAfter ?? 60) / 60)} minute(s), then try again. If it keeps happening, ask an admin.`
         : err.detail,
       )
     } finally {

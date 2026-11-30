@@ -41,7 +41,7 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 
 | Method + path | Purpose | Notes |
 |---|---|---|
-| `POST /ui/api/session` `{username,password}` | log in | sets the cookie; `200 {csrf}` preferred, `204` accepted (see CSRF token rotation); errors per the table below |
+| `POST /ui/api/session` `{username,password}` | log in | sets the cookie; answers `200 {csrf}` (see CSRF token rotation); errors per the table below |
 | `DELETE /ui/api/session` | log out | clears the cookie |
 | `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}` |
 | `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
@@ -68,9 +68,9 @@ including the `entry` inside `/history` and `/events` items (`{seq, at_ms, actor
 `kind` lowercase). Core's own `Entry` serde shape must not leak into `/ui/api`.
 
 **CSRF token rotation:** the token is derived from the session cookie, so it changes whenever
-the cookie is reissued: after sign-in and after your own password change. Preferred: `POST
-/ui/api/session` and `POST /ui/api/password` answer `200 {"csrf": "<new token>"}`. The client also
-copes with `204`: it then reads `/me` again. A write refused with 403 `csrf` was not applied, so
+the cookie is reissued: after sign-in and after your own password change. Decided (Carl): `POST
+/ui/api/session` and `POST /ui/api/password` answer `200 {"csrf": "<new token>"}`; the token is
+`HMAC(secret, "csrf:" + cookie)`. The client also copes with `204` by reading `/me` again. A write refused with 403 `csrf` was not applied, so
 the client refreshes the token once and retries once (Patrick).
 
 **Drift check:** this repo's `src/api/contract.test.ts` fails if the client's endpoints or problem
@@ -85,11 +85,10 @@ things (an expired session and a wrong password must not look alike).
 |---|---|---|---|
 | No session, expired, or ended by a password change elsewhere | 401 | `urn:talaan:problem:no-session` | "Your session has ended. Sign in again." |
 | Wrong username or password at sign-in | 401 | `urn:talaan:problem:invalid-credentials` | error above the sign-in form; never says which one was wrong |
-| Missing or wrong `X-CSRF-Token`, or a cross-site `Origin` / `Sec-Fetch-Site` | 403 | `urn:talaan:problem:csrf` | "Reload the page and try again." |
+| Missing or wrong `X-CSRF-Token`, or a cross-site `Origin` / `Sec-Fetch-Site` | 403 | `urn:talaan:problem:csrf` | refresh the token from `/me` and retry the write once. **Server guarantee: a write refused with this type was not applied** (checked before anything runs) |
 | Wrong current password (counts toward lockout) | 403 | `urn:talaan:problem:wrong-current-password` | error on the Current password field |
 | New password fails the server's policy | 422 | `urn:talaan:problem:password-policy` | shows the server's `detail` on New password (the server's rule wins over the checklist) |
-| Account locked | 423 + `Retry-After` | `urn:talaan:problem:locked` | banner with the wait, button disabled |
-| Throttled | 429 + `Retry-After` | `urn:talaan:problem:throttled` | banner with the wait, button disabled |
+| Throttled **or locked**: core reports both as throttled on purpose, so the answer doesn't reveal lockout state (Carl) | 429 + `Retry-After` | `urn:talaan:problem:throttled` | banner with the wait, button disabled; "If it keeps happening, ask an admin." |
 
 The live checklist in the form is a convenience only; the 0.6.0 password policy on the server is the check.
 
