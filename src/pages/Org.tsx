@@ -10,7 +10,8 @@ export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq:
   const eventsDesc = useEvents().data
   const events = useMemo(() => [...(eventsDesc ?? [])].reverse(), [eventsDesc])
   const names = useMemo(() => namesOf(events), [events])
-  const seq = asOf != null && timeline ? Math.max(timeline.first.seq, Math.min(asOf, timeline.head.seq)) : null
+  // Ask for the requested point at once (no flash of today's org while the timeline loads); clamp when known.
+  const seq = asOf == null ? null : timeline ? Math.max(timeline.first.seq, Math.min(asOf, timeline.head.seq)) : asOf
   const people = usePeople(seq).data
   const nowPeople = usePeople().data
   const current = useMemo(() => new Set((nowPeople ?? []).map((p) => p.dn)), [nowPeople])
