@@ -128,6 +128,7 @@ const boom = (name: string) => {
 }
 const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120))
 
+const OPERATIONAL = ['entryuuid', 'createtimestamp', 'modifytimestamp', 'creatorsname', 'modifiersname', 'memberof']
 const helpdesk = () => new URLSearchParams(location.search).has('helpdesk')
 
 function whoami(): string {
@@ -157,8 +158,8 @@ export const mockApi = {
       // ?mustchange previews a server that supports "choose a new password at the next sign-in".
       ...(new URLSearchParams(location.search).has('mustchange') ? { features: { must_change_at_next_login: true } } : {}),
       can: admin
-        ? { admin, sections: ['people', 'groups', 'org', 'history', 'cluster', 'me'], write: 'all' }
-        : { admin, sections: ['me', 'org'], write: { only: ['mail', 'telephoneNumber'] } },
+        ? { admin, sections: ['people', 'groups', 'org', 'history', 'cluster', 'me'], write: { all_except: OPERATIONAL } }
+        : { admin, sections: ['me', 'org'], write: { only: ['mail', 'telephonenumber'] } },
     })
   },
   async search(o: { asOf?: number } = {}): Promise<Entry[]> {
@@ -173,7 +174,8 @@ export const mockApi = {
     const self = dn === whoami()
     return wait({
       read: 'all',
-      write: admin ? 'all' : self ? { only: ['mail', 'telephonenumber'] } : 'nothing',
+      write: admin ? { all_except: OPERATIONAL } : self ? { only: ['mail', 'telephonenumber'] } : 'nothing',
+      change_own_password: self,
       add: admin,
       delete: admin,
       reset_password: (admin || helpdesk()) && !self, // ?helpdesk=1 previews a delegated helpdesk (self-service + reset)
