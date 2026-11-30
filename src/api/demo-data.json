@@ -1,0 +1,287 @@
+{
+  "_comment": "Demo directory shared by the mock (src/api/mock.ts) and the real-server seed (e2e/seed/ldif.mjs). Test data only.",
+  "suffix": "dc=example,dc=org",
+  "demoPassword": "Old-password-1",
+  "admins": "admins",
+  "posixGroups": [
+    "on-call"
+  ],
+  "groups": {
+    "admins": "Can change anything in the directory",
+    "engineering": "Everyone who builds the product",
+    "on-call": "Paged when production breaks",
+    "people-team": "Hiring, onboarding and people care"
+  },
+  "steps": [
+    [
+      "2025-01-06T09:00",
+      "add",
+      "maria",
+      {
+        "cn": "Maria Santos",
+        "title": "Chief executive officer",
+        "dept": "Office",
+        "groups": [
+          "admins"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:05",
+      "add",
+      "jose",
+      {
+        "cn": "Jose Reyes",
+        "title": "VP engineering",
+        "manager": "maria",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:06",
+      "add",
+      "ana",
+      {
+        "cn": "Ana Cruz",
+        "title": "VP people",
+        "manager": "maria",
+        "dept": "People",
+        "groups": [
+          "people-team"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:07",
+      "add",
+      "ramon",
+      {
+        "cn": "Ramon Dela Cruz",
+        "title": "Finance lead",
+        "manager": "maria",
+        "dept": "Finance"
+      }
+    ],
+    [
+      "2025-01-06T09:10",
+      "add",
+      "liza",
+      {
+        "cn": "Liza Bautista",
+        "title": "Engineering manager, platform",
+        "manager": "jose",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:12",
+      "add",
+      "mark",
+      {
+        "cn": "Mark Villanueva",
+        "title": "Site reliability engineer",
+        "manager": "liza",
+        "dept": "Engineering",
+        "groups": [
+          "engineering",
+          "on-call"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:13",
+      "add",
+      "joy",
+      {
+        "cn": "Joy Mendoza",
+        "title": "Backend engineer",
+        "manager": "liza",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:14",
+      "add",
+      "carla",
+      {
+        "cn": "Carla Ramos",
+        "title": "Frontend engineer",
+        "manager": "liza",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:20",
+      "add",
+      "rose",
+      {
+        "cn": "Rose Navarro",
+        "title": "Recruiter",
+        "manager": "ana",
+        "dept": "People",
+        "groups": [
+          "people-team"
+        ]
+      }
+    ],
+    [
+      "2025-01-06T09:21",
+      "add",
+      "ella",
+      {
+        "cn": "Ella Flores",
+        "title": "Accountant",
+        "manager": "ramon",
+        "dept": "Finance"
+      }
+    ],
+    [
+      "2025-03-03T10:00",
+      "add",
+      "paolo",
+      {
+        "cn": "Paolo Garcia",
+        "title": "Engineering manager, apps",
+        "manager": "jose",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ]
+      }
+    ],
+    [
+      "2025-03-10T08:30",
+      "mod",
+      "carla",
+      {
+        "manager": "paolo"
+      }
+    ],
+    [
+      "2025-05-19T09:00",
+      "add",
+      "ben",
+      {
+        "cn": "Ben Torres",
+        "title": "Backend engineer",
+        "manager": "liza",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ]
+      }
+    ],
+    [
+      "2025-07-01T09:00",
+      "add",
+      "dan",
+      {
+        "cn": "Dan Aquino",
+        "title": "Mobile engineer",
+        "manager": "paolo",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ]
+      }
+    ],
+    [
+      "2025-08-15T14:00",
+      "mod",
+      "joy",
+      {
+        "title": "Senior backend engineer"
+      }
+    ],
+    [
+      "2025-09-01T09:00",
+      "add",
+      "luis",
+      {
+        "cn": "Luis Castillo",
+        "title": "People partner",
+        "manager": "ana",
+        "dept": "People",
+        "groups": [
+          "people-team"
+        ]
+      }
+    ],
+    [
+      "2025-11-20T17:00",
+      "del",
+      "rose"
+    ],
+    [
+      "2026-02-02T09:00",
+      "add",
+      "nina",
+      {
+        "cn": "Nina Ocampo",
+        "title": "Recruiter",
+        "manager": "ana",
+        "dept": "People",
+        "groups": [
+          "people-team"
+        ]
+      }
+    ],
+    [
+      "2026-04-13T11:00",
+      "mod",
+      "mark",
+      {
+        "manager": "jose",
+        "title": "Staff site reliability engineer"
+      }
+    ],
+    [
+      "2026-06-01T09:00",
+      "mod",
+      "liza",
+      {
+        "title": "Director, platform"
+      }
+    ],
+    [
+      "2026-09-07T09:00",
+      "add",
+      "kai",
+      {
+        "cn": "Kai Lim",
+        "title": "Frontend engineer",
+        "manager": "paolo",
+        "dept": "Engineering",
+        "groups": [
+          "engineering"
+        ],
+        "managerDn": "UID=Paolo, OU=People, DC=example, DC=org"
+      }
+    ],
+    [
+      "2026-10-26T17:00",
+      "del",
+      "ben"
+    ],
+    [
+      "2026-11-24T10:00",
+      "mod",
+      "ana",
+      {
+        "title": "Chief people officer"
+      }
+    ]
+  ]
+}

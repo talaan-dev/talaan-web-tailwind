@@ -48,6 +48,9 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   linux/arm64, published from `v*` tags with an SBOM and a build provenance attestation.
   Pull requests build and run it but never publish it.
 - CI actions are pinned by commit SHA.
+- Real-server end-to-end tests: CI starts Talaan, seeds a demo directory with history over LDAP
+  (`e2e/seed`, reusable by other Talaan tests) and runs the UI against it once Talaan serves
+  `/ui/api`. Until then the job seeds, probes and skips.
 - Tests: unit (Vitest) and end-to-end (Playwright) with axe accessibility checks and a strict-CSP
   test server.
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.

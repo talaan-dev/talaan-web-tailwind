@@ -1,3 +1,4 @@
+import demo from './demo-data.json'
 import type { Api } from './http'
 import { ApiError, PROBLEM, type Attrs, type ClusterStatus, type DirEvent, type Entry, type Me, type PasswordPolicy, type Rights, type Timeline } from './types'
 
@@ -6,7 +7,7 @@ const SUFFIX = 'ou=people,dc=example,dc=org'
 export const dnOf = (uid: string) => `uid=${uid},${SUFFIX}`
 const ADMIN = dnOf('maria')
 
-type P = { cn: string; title: string; manager?: string; dept: string; groups?: string[] }
+type P = { cn: string; title: string; manager?: string; managerDn?: string; dept: string; groups?: string[] }
 const person = (uid: string, p: P): Attrs => ({
   objectClass: ['inetOrgPerson'],
   uid: [uid],
@@ -15,36 +16,13 @@ const person = (uid: string, p: P): Attrs => ({
   mail: [`${uid}@example.org`],
   departmentNumber: [p.dept],
   memberOf: (p.groups ?? []).map((g) => `cn=${g},ou=groups,dc=example,dc=org`),
-  // kai's manager is written as an admin might type it: mixed case, spaces after commas.
-  ...(p.manager ? { manager: [uid === 'kai' ? 'UID=Paolo, OU=People, DC=example, DC=org' : dnOf(p.manager)] } : {}),
+  // managerDn, when set, is the value as an admin typed it (kai's: mixed case, spaces after commas).
+  ...(p.manager ? { manager: [p.managerDn ?? dnOf(p.manager)] } : {}),
 })
 
 type Step = [string, 'add', string, P] | [string, 'mod', string, Partial<P>] | [string, 'del', string]
-const script: Step[] = [
-  ['2025-01-06T09:00', 'add', 'maria', { cn: 'Maria Santos', title: 'Chief executive officer', dept: 'Office', groups: ['admins'] }],
-  ['2025-01-06T09:05', 'add', 'jose', { cn: 'Jose Reyes', title: 'VP engineering', manager: 'maria', dept: 'Engineering', groups: ['engineering'] }],
-  ['2025-01-06T09:06', 'add', 'ana', { cn: 'Ana Cruz', title: 'VP people', manager: 'maria', dept: 'People', groups: ['people-team'] }],
-  ['2025-01-06T09:07', 'add', 'ramon', { cn: 'Ramon Dela Cruz', title: 'Finance lead', manager: 'maria', dept: 'Finance' }],
-  ['2025-01-06T09:10', 'add', 'liza', { cn: 'Liza Bautista', title: 'Engineering manager, platform', manager: 'jose', dept: 'Engineering', groups: ['engineering'] }],
-  ['2025-01-06T09:12', 'add', 'mark', { cn: 'Mark Villanueva', title: 'Site reliability engineer', manager: 'liza', dept: 'Engineering', groups: ['engineering', 'on-call'] }],
-  ['2025-01-06T09:13', 'add', 'joy', { cn: 'Joy Mendoza', title: 'Backend engineer', manager: 'liza', dept: 'Engineering', groups: ['engineering'] }],
-  ['2025-01-06T09:14', 'add', 'carla', { cn: 'Carla Ramos', title: 'Frontend engineer', manager: 'liza', dept: 'Engineering', groups: ['engineering'] }],
-  ['2025-01-06T09:20', 'add', 'rose', { cn: 'Rose Navarro', title: 'Recruiter', manager: 'ana', dept: 'People', groups: ['people-team'] }],
-  ['2025-01-06T09:21', 'add', 'ella', { cn: 'Ella Flores', title: 'Accountant', manager: 'ramon', dept: 'Finance' }],
-  ['2025-03-03T10:00', 'add', 'paolo', { cn: 'Paolo Garcia', title: 'Engineering manager, apps', manager: 'jose', dept: 'Engineering', groups: ['engineering'] }],
-  ['2025-03-10T08:30', 'mod', 'carla', { manager: 'paolo' }],
-  ['2025-05-19T09:00', 'add', 'ben', { cn: 'Ben Torres', title: 'Backend engineer', manager: 'liza', dept: 'Engineering', groups: ['engineering'] }],
-  ['2025-07-01T09:00', 'add', 'dan', { cn: 'Dan Aquino', title: 'Mobile engineer', manager: 'paolo', dept: 'Engineering', groups: ['engineering'] }],
-  ['2025-08-15T14:00', 'mod', 'joy', { title: 'Senior backend engineer' }],
-  ['2025-09-01T09:00', 'add', 'luis', { cn: 'Luis Castillo', title: 'People partner', manager: 'ana', dept: 'People', groups: ['people-team'] }],
-  ['2025-11-20T17:00', 'del', 'rose'],
-  ['2026-02-02T09:00', 'add', 'nina', { cn: 'Nina Ocampo', title: 'Recruiter', manager: 'ana', dept: 'People', groups: ['people-team'] }],
-  ['2026-04-13T11:00', 'mod', 'mark', { manager: 'jose', title: 'Staff site reliability engineer' }],
-  ['2026-06-01T09:00', 'mod', 'liza', { title: 'Director, platform' }],
-  ['2026-09-07T09:00', 'add', 'kai', { cn: 'Kai Lim', title: 'Frontend engineer', manager: 'paolo', dept: 'Engineering', groups: ['engineering'] }],
-  ['2026-10-26T17:00', 'del', 'ben'],
-  ['2026-11-24T10:00', 'mod', 'ana', { title: 'Chief people officer' }],
-]
+// The same history the real-server e2e seeds into Talaan (e2e/seed/ldif.mjs), so both suites agree.
+const script = demo.steps as Step[]
 
 function buildLog(): DirEvent[] {
   const state = new Map<string, Attrs>()
@@ -78,12 +56,7 @@ export function stateAt(seq: number): Entry[] {
   return [...m.values()]
 }
 
-const GROUP_INFO: Record<string, string> = {
-  admins: 'Can change anything in the directory',
-  engineering: 'Everyone who builds the product',
-  'on-call': 'Paged when production breaks',
-  'people-team': 'Hiring, onboarding and people care',
-}
+const GROUP_INFO: Record<string, string> = demo.groups
 
 /** Groups as Talaan stores them, derived here from people's memberOf. on-call is a posixGroup
  *  (memberUid holds uids, not DNs) so the UI exercises all three group kinds core knows. */

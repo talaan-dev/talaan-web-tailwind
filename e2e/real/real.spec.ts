@@ -1,0 +1,113 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+// The same demo directory the seed wrote (e2e/seed/ldif.mjs). Test data only.
+const demo = JSON.parse(readFileSync(new URL('../../src/api/demo-data.json', import.meta.url), 'utf8'))
+const PW: string = demo.demoPassword
+
+async function signIn(page: Page, user: string, password = PW, next = '/ui/org') {
+  await page.goto('/ui/login?next=' + encodeURIComponent(next))
+  await page.getByLabel('Username').fill(user)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(new RegExp(next.replace(/[?]/g, '\\?') + '$'))
+}
+
+async function axe(page: Page) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+  expect(r.violations.map((v) => v.id)).toEqual([])
+}
+
+test.describe.configure({ mode: 'serial' })
+
+test('without a session, the app sends you to sign-in and back', async ({ page }) => {
+  await page.goto('/ui/people')
+  await expect(page).toHaveURL(/\/ui\/login\?next=%2Fui%2Fpeople$/)
+  await page.getByLabel('Username').fill('maria')
+  await page.getByLabel('Password').fill('not-her-password')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('alert')).toContainText("don't match")
+  await page.getByLabel('Password').fill(PW)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/ui\/people$/)
+})
+
+test('admin: the org from manager, with mixed-case values linked', async ({ page }) => {
+  await signIn(page, 'maria')
+  // Kai's manager is stored as 'UID=Paolo, OU=People, …' and must still hang under Paolo.
+  await page.getByRole('treeitem', { name: /Paolo Garcia/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Paolo Garcia' }).getByRole('button', { name: 'Kai Lim' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await axe(page)
+})
+
+test('time travel: the earliest point has no Kai, and now does', async ({ page }) => {
+  await signIn(page, 'maria')
+  const slider = page.getByLabel('Show the org as of')
+  await slider.focus()
+  await page.keyboard.press('Home')
+  await expect(page.getByText("You're viewing the past")).toBeVisible()
+  await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Back to now' }).click()
+  await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toBeVisible()
+})
+
+test('history, groups (all kinds) and the single-server cluster page', async ({ page }) => {
+  await signIn(page, 'maria', PW, '/ui/history')
+  await expect(page.getByText(/Ben Torres left/)).toBeVisible()
+  await page.goto('/ui/groups')
+  await page.getByRole('button', { name: /^on-call/ }).click()
+  await expect(page.getByRole('button', { name: /Mark Villanueva/ })).toBeVisible() // posixGroup memberUid 'Mark'
+  await page.goto('/ui/cluster')
+  await expect(page.getByText('This server runs on its own.')).toBeVisible()
+})
+
+test('admin reset: the new password works and the old one does not', async ({ page, browser }) => {
+  await signIn(page, 'maria', PW, '/ui/people')
+  await page.getByRole('button', { name: /Dan Aquino/ }).click()
+  await page.getByRole('dialog', { name: 'Dan Aquino' }).getByRole('button', { name: 'Reset password' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  const temp = await page.getByLabel('Temporary password').inputValue()
+  await page.getByRole('button', { name: 'Reset password' }).click()
+  await expect(page.getByLabel('The new temporary password')).toHaveValue(temp)
+
+  const dan = await browser.newPage()
+  await signIn(dan, 'dan', temp)
+  await dan.close()
+  const old = await browser.newPage()
+  await old.goto('/ui/login')
+  await old.getByLabel('Username').fill('dan')
+  await old.getByLabel('Password').fill(PW)
+  await old.getByRole('button', { name: 'Sign in' }).click()
+  await expect(old.getByRole('alert')).toBeVisible()
+  await old.close()
+})
+
+test('self-service: only Org and Me; change password needs the current one', async ({ page }) => {
+  await signIn(page, 'joy', PW, '/ui/me')
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Org', 'Me'])
+  await page.getByRole('link', { name: 'Change password' }).click()
+  const next = 'Joy-new-pass-2026'
+  await page.getByLabel('Current password').fill('not-the-current-one')
+  await page.getByLabel('New password', { exact: true }).fill(next)
+  await page.getByLabel('Type the new password again').fill(next)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByText("That's not your current password.")).toBeVisible()
+  await page.getByLabel('Current password').fill(PW)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Password changed' })).toBeVisible()
+  // The rotated CSRF token is picked up: signing out is a write and must succeed.
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/ui\/login/)
+  await signIn(page, 'joy', next, '/ui/me')
+})
+
+test('the server sends the agreed headers on /ui/api', async ({ request }) => {
+  const r = await request.get('/ui/api/me')
+  expect(r.status()).toBe(401)
+  expect(r.headers()['content-type']).toContain('application/problem+json')
+  expect(r.headers()['cache-control']).toContain('no-store')
+  expect(r.headers()['access-control-allow-origin']).toBeUndefined()
+  expect((await r.json()).type).toBe('urn:talaan:problem:no-session')
+})
