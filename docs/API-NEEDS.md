@@ -44,7 +44,7 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 |---|---|---|
 | `POST /ui/api/session` `{username,password}` | log in | sets the cookie; answers `200 {csrf}` (see CSRF token rotation); errors per the table below |
 | `DELETE /ui/api/session` | log out | clears the cookie |
-| `GET /ui/api/me` | whoami + capabilities | `{dn, attributes, csrf, can: {admin, sections[], write}}`, plus `features` when the server supports them. `can.admin` is true for a directory manager; `sections` follow the "Who is an admin" rule below |
+| `GET /ui/api/me` | whoami + capabilities | `{dn, attributes, csrf, can: {admin, configured_admin, sections[], write}}`, plus `features` when the server supports them. `can.admin` is true for a directory manager (admin views); `can.configured_admin` only for the configured admin, and gates Cluster, unlock, disable, backup and config (never `can.admin`). `sections` follow the "Who is an admin" rule below |
 | `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
 | `GET /ui/api/history?dn=` | same as /api/v1/history | the per-person timeline |
 | `GET /ui/api/events?after&limit` | same as /api/v1/events | History page and scrubber tick marks; directory managers and the configured admin |

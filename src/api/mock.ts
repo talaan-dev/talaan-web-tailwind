@@ -137,11 +137,12 @@ export const mockApi = {
       can: admin
         ? {
             admin,
+            configured_admin: dn === ROOT,
             // Carl's /ui/api: managers get these; the configured admin also gets Cluster, before Me.
             sections: dn === ROOT ? ['people', 'groups', 'org', 'history', 'cluster', 'me'] : ['people', 'groups', 'org', 'history', 'me'],
             write: { all_except: OPERATIONAL },
           }
-        : { admin, sections: ['me', 'org'], write: { only: ['mail', 'telephonenumber'] } },
+        : { admin, configured_admin: false, sections: ['me', 'org'], write: { only: ['mail', 'telephonenumber'] } },
     })
   },
   async search(o: { asOf?: number } = {}): Promise<Entry[]> {

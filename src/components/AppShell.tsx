@@ -42,7 +42,8 @@ export function AppShell() {
     queries.clear()
     navigate({ to: '/login' })
   }
-  const nav = NAV.filter((n) => me?.can.sections.includes(n.section))
+  // Cluster is the configured admin's only: gate it on configured_admin too, never on admin (Carl).
+  const nav = NAV.filter((n) => me?.can.sections.includes(n.section) && (n.section !== 'cluster' || me.can.configured_admin))
   const ThemeIcon = pref === 'dark' ? Moon : pref === 'light' ? Sun : Monitor
 
   useEffect(() => {

@@ -55,7 +55,7 @@ export async function startStub() {
       case 'DELETE /ui/api/session': session = false; return json(res, 204)
       case 'GET /ui/api/me': {
         const dn = 'uid=maria,ou=people,dc=example,dc=org'
-        return json(res, 200, { dn, attributes: stateAt(head).find((e) => e.dn === dn)!.attributes, csrf, can: { admin: true, sections: ['people'], write: { all_except: ['entryuuid'] } } })
+        return json(res, 200, { dn, attributes: stateAt(head).find((e) => e.dn === dn)!.attributes, csrf, can: { admin: true, configured_admin: false, sections: ['people'], write: { all_except: ['entryuuid'] } } })
       }
       case 'GET /ui/api/search':
         return json(res, 200, (url.searchParams.get('filter') ?? '').includes('groupOfNames') ? groupsAt(asOf) : stateAt(asOf))
