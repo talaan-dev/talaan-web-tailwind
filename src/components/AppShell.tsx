@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { History, KeyRound, Monitor, Moon, Network, Search, Sun, User, Users } from 'lucide-react'
+import { Boxes, History, KeyRound, Monitor, Moon, Network, Search, Server, Sun, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { first, type Section } from '@/api'
 import { Avatar } from '@/components/Avatar'
@@ -12,8 +12,10 @@ import { useTheme } from '@/lib/theme'
 
 const NAV: { section: Section; to: string; label: string; icon: typeof Users }[] = [
   { section: 'people', to: '/people', label: 'People', icon: Users },
+  { section: 'groups', to: '/groups', label: 'Groups', icon: Boxes },
   { section: 'org', to: '/org', label: 'Org', icon: Network },
   { section: 'history', to: '/history', label: 'History', icon: History },
+  { section: 'cluster', to: '/cluster', label: 'Cluster', icon: Server },
   { section: 'me', to: '/me', label: 'Me', icon: User },
 ]
 
@@ -54,7 +56,7 @@ export function AppShell() {
             <li key={to}>
               <Link
                 to={to}
-                className="flex flex-col items-center gap-0.5 rounded-md px-3 py-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground md:flex-row md:gap-3 md:text-sm"
+                className="flex flex-col items-center gap-0.5 rounded-md px-2 py-2 text-[0.7rem] sm:px-3 sm:text-xs text-muted-foreground hover:bg-accent hover:text-foreground md:flex-row md:gap-3 md:text-sm"
                 activeProps={{ className: 'bg-narra-soft !text-primary font-medium', 'aria-current': 'page' }}
               >
                 <Icon className="size-5 md:size-4" aria-hidden />

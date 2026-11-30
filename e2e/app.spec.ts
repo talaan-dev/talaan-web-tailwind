@@ -22,6 +22,8 @@ const screens = [
   { name: 'me', path: '/ui/me', ready: 'My team' },
   { name: 'password', path: '/ui/me/password', ready: 'Password rules' },
   { name: 'history', path: '/ui/history', ready: 'Every change to the directory' },
+  { name: 'groups', path: '/ui/groups', ready: 'Pick a group to see its members' },
+  { name: 'cluster', path: '/ui/cluster', ready: '(answered this page)' },
 ]
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -130,4 +132,30 @@ test('self-service users see only Me and Org', async ({ page }) => {
   await page.goto('/ui/me?as=self')
   const nav = page.getByRole('navigation', { name: 'Main' })
   await expect(nav.getByRole('link')).toHaveText(['Org', 'Me'])
+})
+
+test('groups: picking a group lists its members, which open profiles', async ({ page }) => {
+  await page.goto('/ui/groups')
+  await page.getByRole('button', { name: /^on-call/ }).click()
+  await expect(page.getByRole('heading', { name: 'on-call' })).toBeVisible()
+  await page.getByRole('button', { name: /Mark Villanueva/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Mark Villanueva' })).toBeVisible()
+})
+
+test('cluster: leader, voters, and the single-server state', async ({ page }) => {
+  await page.goto('/ui/cluster')
+  await expect(page.getByRole('row', { name: /Member 1.*Leader/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Member 4.*Learner/ })).toBeVisible()
+  await page.goto('/ui/cluster?cluster=none')
+  await expect(page.getByText('This server runs on its own.')).toBeVisible()
+})
+
+test('mixed-case manager and member values still link up (DNs compare case-insensitively)', async ({ page }) => {
+  await page.goto('/ui/people')
+  await expect(page.getByRole('row', { name: /Kai Lim.*Paolo Garcia/ })).toBeVisible() // manager written 'UID=Paolo, OU=People, …'
+  await page.getByRole('button', { name: /Paolo Garcia/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Paolo Garcia' }).getByRole('button', { name: 'Kai Lim' })).toBeVisible()
+  await page.goto('/ui/groups')
+  await page.getByRole('button', { name: /^on-call/ }).click()
+  await expect(page.getByRole('button', { name: /Mark Villanueva/ })).toBeVisible() // memberUid 'Mark'
 })

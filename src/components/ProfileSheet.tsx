@@ -4,6 +4,7 @@ import { first, type Entry } from '@/api'
 import { Avatar } from '@/components/Avatar'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { describe, namesOf } from '@/lib/describe'
+import { normDn, sameDn } from '@/lib/dn'
 import { rdnValue, when } from '@/lib/format'
 import { useProfile } from '@/lib/profile'
 import { useEvents, useHistory, usePeople } from '@/lib/queries'
@@ -20,11 +21,11 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
   const history = useHistory(entry.dn).data ?? []
   const names = namesOf(events)
   const manager = first(entry, 'manager')
-  const reports = people.filter((p) => first(p, 'manager') === entry.dn)
+  const reports = people.filter((p) => sameDn(first(p, 'manager'), entry.dn))
   const groups = entry.attributes.memberOf ?? []
   const link = (dn: string) => (
     <button type="button" onClick={() => onOpen(dn)} className="rounded-sm text-left font-medium text-primary underline-offset-4 hover:underline">
-      {names.get(dn) ?? rdnValue(dn)}
+      {names.get(normDn(dn)) ?? rdnValue(dn)}
     </button>
   )
   return (
@@ -61,7 +62,7 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
                 <span aria-hidden className={cn('absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full', later ? 'bg-border' : 'bg-tide')} />
                 <p>{describe(e, events, names)}</p>
                 <p className="tabular text-xs text-muted-foreground">
-                  {when(e.at_ms)} · by {names.get(e.actor) ?? rdnValue(e.actor)}{later ? ' · after this point' : ''}
+                  {when(e.at_ms)} · by {names.get(normDn(e.actor)) ?? rdnValue(e.actor)}{later ? ' · after this point' : ''}
                 </p>
               </li>
             )
@@ -75,7 +76,7 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
 export function ProfileSheet() {
   const { state, open, close } = useProfile()
   const people = usePeople(state.seq).data ?? []
-  const entry = people.find((p) => p.dn === state.dn)
+  const entry = people.find((p) => sameDn(p.dn, state.dn ?? undefined))
   const events = useEvents().data ?? []
   const atMs = events.find((e) => e.seq === state.seq)?.at_ms
   return (

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { first } from '@/api'
 import { Avatar } from '@/components/Avatar'
 import { Input } from '@/components/ui/input'
+import { normDn } from '@/lib/dn'
 import { rdnValue } from '@/lib/format'
 import { useProfile } from '@/lib/profile'
 import { usePeople } from '@/lib/queries'
@@ -11,7 +12,7 @@ export function PeoplePage() {
   const people = usePeople().data ?? []
   const { open } = useProfile()
   const [q, setQ] = useState('')
-  const names = new Map(people.map((p) => [p.dn, first(p, 'cn')]))
+  const names = new Map(people.map((p) => [normDn(p.dn), first(p, 'cn')]))
   const shown = people
     .filter((p) => `${first(p, 'cn')} ${first(p, 'uid')} ${first(p, 'title')} ${first(p, 'mail')}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
@@ -49,7 +50,7 @@ export function PeoplePage() {
                 </td>
                 <td className="hidden px-4 py-2.5 md:table-cell">{first(p, 'title')}</td>
                 <td className="hidden px-4 py-2.5 lg:table-cell">{first(p, 'departmentNumber')}</td>
-                <td className="hidden px-4 py-2.5 sm:table-cell">{first(p, 'manager') ? names.get(first(p, 'manager')) ?? rdnValue(first(p, 'manager')) : '—'}</td>
+                <td className="hidden px-4 py-2.5 sm:table-cell">{first(p, 'manager') ? names.get(normDn(first(p, 'manager'))) ?? rdnValue(first(p, 'manager')) : '—'}</td>
               </tr>
             ))}
           </tbody>

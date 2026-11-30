@@ -1,6 +1,8 @@
 import { createRootRoute, createRoute, createRouter, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AppShell } from '@/components/AppShell'
+import { ClusterPage } from '@/pages/Cluster'
+import { GroupsPage } from '@/pages/Groups'
 import { HistoryPage } from '@/pages/History'
 import { MePage } from '@/pages/Me'
 import { OrgPage } from '@/pages/Org'
@@ -33,7 +35,9 @@ const routeTree = root.addChildren([
   createRoute({ getParentRoute: () => root, path: '/', beforeLoad: () => { throw redirect({ to: '/org' }) } }),
   org,
   page('/people', PeoplePage),
+  page('/groups', GroupsPage),
   page('/history', HistoryPage),
+  page('/cluster', ClusterPage),
   page('/me', MePage),
   page('/me/password', PasswordPage),
 ])

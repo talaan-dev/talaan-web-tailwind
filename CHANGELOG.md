@@ -17,6 +17,12 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
     Previous and next change buttons step through the log one change at a time.
   - Profile side sheet: details, manager, direct reports, groups and the person's history.
   - People list with a filter, a History page, and a Me page with your team.
+  - Groups page: every group (groupOfNames, groupOfUniqueNames and posixGroup) with its member
+    count and description; pick one to see its members.
+  - Cluster page (admins), from the answering member's Raft status: leader, term, changes applied
+    on that member, and each member's addresses and role as leader, voter or learner (derived from
+    the leader and voter list; Raft reports no other per-member state). Refreshed every 10 seconds,
+    with a clear state for a server that runs on its own.
   - Change password: current password required, live policy checklist, and clear
     wrong-password, throttle and lockout messages.
   - Command palette (Ctrl K / ⌘K) for people and actions.

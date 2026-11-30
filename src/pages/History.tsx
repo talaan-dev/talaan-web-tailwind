@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { describe, namesOf } from '@/lib/describe'
+import { normDn } from '@/lib/dn'
 import { rdnValue, when } from '@/lib/format'
 import { useEvents } from '@/lib/queries'
 
@@ -19,7 +20,7 @@ export function HistoryPage() {
             <span className="tabular w-12 text-sm text-muted-foreground">#{e.seq}</span>
             <span className="min-w-0 flex-1">
               <span className="block">{describe(e, asc, names)}</span>
-              <span className="tabular block text-xs text-muted-foreground">{when(e.at_ms)} · by {names.get(e.actor) ?? rdnValue(e.actor)}</span>
+              <span className="tabular block text-xs text-muted-foreground">{when(e.at_ms)} · by {names.get(normDn(e.actor)) ?? rdnValue(e.actor)}</span>
             </span>
             <Link to="/org" search={{ asOf: e.seq }} className="text-sm font-medium text-tide underline-offset-4 hover:underline">
               Show org as of this
