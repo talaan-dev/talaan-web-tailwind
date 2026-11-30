@@ -50,6 +50,7 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 | `GET /ui/api/timeline` | scrubber bounds | `{first:{seq,time}, head:{seq,time}}` |
 | `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
 | `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; 401 wrong current, 422 policy, 429 + Retry-After, locked |
+| `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
 | `POST /ui/api/password/reset` `{dn,new}` | admin reset | today's `/ui/password` behaviour |
 | `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
 | `GET /ui/api/cluster` | admin cluster status | wraps raft status for admins only |
@@ -60,6 +61,25 @@ server still enforces.
 
 **Index check:** org children are `(manager=<dn>)`; is there an equality index on `manager`
 (and does it work with `asOf`)?
+
+## Security requirements for 0.6.0 (Patrick's review, adopted by Kyle)
+
+a. Every non-GET under `/ui/api`, **including `POST /ui/api/session`** (which can't carry a CSRF
+   token yet), requires a same-origin `Origin` or `Sec-Fetch-Site: same-origin`; otherwise 403.
+b. `PATCH /ui/api/entry` rejects `userPassword` and operational attributes **on the server**, with a
+   test. The UI hiding them is a convenience, not the rule.
+c. The SPA fallback never serves `index.html` for `/ui/api/*`: unknown API paths are 404
+   problem+json. Assets are served by tower-http `ServeDir`, not hand-made path joins.
+d. `/ui/api` responses carry `Cache-Control: no-store` and **never** CORS headers (`/me` returns the
+   CSRF token in a GET). Test: `Access-Control-Allow-Origin` is absent.
+e. `POST /ui/api/session` goes through the same throttle and lockout path as `/ui/login`.
+f. Reset and unlock are admin-checked in core and audited.
+g. The chart pins the initContainer image by digest (at least tag = appVersion).
+h. The CSP nonce is 128-bit from a CSPRNG; `index.html` is `no-store`.
+
+Note: session cookies are stateless HMAC, so `DELETE /ui/api/session` clears the browser's cookie
+but does not revoke it server-side (0.5.1 adds an epoch that a password change bumps). The UI
+must not tell users "logged out everywhere"; it clears its query cache on logout.
 
 ## Serving the static UI
 
