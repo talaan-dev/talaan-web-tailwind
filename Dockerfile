@@ -9,7 +9,8 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build && ! grep -rlE 'Old-password-1|mock-csrf' dist/
 
-# busybox's static musl build: just enough for `cp`. Multi-arch by digest.
+# busybox's static musl build (one binary: sh and the usual applets), multi-arch by digest.
+# Only its cp is used; CI also runs its sh to check the image. No Node.js, npm or server.
 FROM busybox:1.37-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478
 COPY --from=build /src/dist /ui
 USER 65532:65532

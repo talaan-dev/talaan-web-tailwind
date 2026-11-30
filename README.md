@@ -45,9 +45,11 @@ development only; in production Talaan serves the built files itself.
 
 ## Container image
 
-`ghcr.io/talaan-dev/talaan-web-tailwind:<version>` holds only the built files (in `/ui`) and a
-static `cp`, for linux/amd64 and linux/arm64. It runs as user 65532 and copies the UI into
-whatever is mounted at `/assets`; Talaan's Helm chart uses it as an initContainer. Images are
+`ghcr.io/talaan-dev/talaan-web-tailwind:<version>` is the built files (in `/ui`) on a
+digest-pinned busybox base (the static musl build: one binary with `sh` and the usual applets;
+no Node.js, npm or server), for linux/amd64 and linux/arm64. Its entrypoint is
+`cp -R /ui/. /assets/`, run as user 65532, so it copies the UI into whatever is mounted at
+`/assets`; Talaan's Helm chart uses it as an initContainer. Images are
 published only from a `v*` tag, with an SBOM and a build provenance attestation:
 
 ```sh
