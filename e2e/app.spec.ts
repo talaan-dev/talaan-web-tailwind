@@ -1,0 +1,133 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const SHOTS = process.env.SHOTS // set to a directory to save screenshots
+
+// Fail on any CSP violation: the strict policy is a requirement, not a hope.
+async function watchCsp(page: Page) {
+  const violations: string[] = []
+  page.on('console', (m) => m.text().includes('Content Security Policy') && violations.push(m.text()))
+  return violations
+}
+
+async function axe(page: Page) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
+}
+
+const screens = [
+  { name: 'org', path: '/ui/org', ready: 'Who reports to whom' },
+  { name: 'org-past', path: '/ui/org?asOf=12', ready: "You're viewing the past" },
+  { name: 'people', path: '/ui/people', ready: 'Filter people' },
+  { name: 'me', path: '/ui/me', ready: 'My team' },
+  { name: 'password', path: '/ui/me/password', ready: 'Password rules' },
+  { name: 'history', path: '/ui/history', ready: 'Every change to the directory' },
+]
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const vp of [{ n: 'desktop', width: 1440, height: 900 }, { n: 'phone', width: 390, height: 844 }]) {
+    test.describe(`${scheme} ${vp.n}`, () => {
+      test.use({ colorScheme: scheme, viewport: { width: vp.width, height: vp.height } })
+      for (const s of screens) {
+        test(`${s.name}: accessible, CSP-clean`, async ({ page }) => {
+          const csp = await watchCsp(page)
+          await page.goto(s.path)
+          await expect(page.getByText(s.ready).or(page.getByLabel(s.ready)).first()).toBeVisible()
+          await page.waitForTimeout(300)
+          await axe(page)
+          if (SHOTS) await page.screenshot({ path: `${SHOTS}/${s.name}-${scheme}-${vp.n}.png` })
+          expect(csp).toEqual([])
+        })
+      }
+      test('profile sheet: accessible, CSP-clean', async ({ page }) => {
+        const csp = await watchCsp(page)
+        await page.goto('/ui/people')
+        await page.getByRole('button', { name: /Carla Ramos/ }).click()
+        await expect(page.getByRole('dialog', { name: 'Carla Ramos' })).toBeVisible()
+        await page.waitForTimeout(300)
+        await axe(page)
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/profile-${scheme}-${vp.n}.png` })
+        expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden') // scroll lock holds
+        expect(csp).toEqual([])
+      })
+    })
+  }
+}
+
+test('scrubber: the org re-flows to the past and back', async ({ page }) => {
+  await page.goto('/ui/org')
+  await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toBeVisible()
+  const slider = page.getByLabel('Show the org as of')
+  await slider.fill('12') // right after Carla moved to Paolo
+  await expect(page.getByText("You're viewing the past")).toBeVisible()
+  await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toHaveCount(0) // joined later
+  await expect(page.getByRole('treeitem', { name: /Rose Navarro.*has since left/ })).toBeVisible()
+  await expect(page).toHaveURL(/asOf=12/)
+  await page.getByRole('button', { name: 'Previous change' }).click()
+  await expect(page).toHaveURL(/asOf=11/)
+  await expect(page.getByRole('treeitem', { name: /Carla Ramos/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Back to now' }).click()
+  await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toBeVisible()
+})
+
+test('org: keyboard moves through the tree and Enter opens a profile', async ({ page }) => {
+  await page.goto('/ui/org')
+  await page.getByRole('treeitem', { name: /Maria Santos/ }).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('treeitem', { name: /Ana Cruz/ })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('treeitem', { name: /Jose Reyes/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Jose Reyes' })).toBeVisible()
+})
+
+test('command palette finds a person', async ({ page }) => {
+  await page.goto('/ui/people')
+  await expect(page.getByLabel('Filter people')).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await page.getByPlaceholder(/Type a name/).fill('mendoza')
+  await expect(page.getByRole('option', { name: /Joy Mendoza/ })).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Joy Mendoza' })).toBeVisible()
+})
+
+test('change password: policy, wrong current, throttle, then success', async ({ page }) => {
+  await page.goto('/ui/me/password')
+  const current = page.getByLabel('Current password')
+  const next = page.getByLabel('New password', { exact: true })
+  const confirm = page.getByLabel('Type the new password again')
+  const submit = page.getByRole('button', { name: 'Change password' })
+
+  await next.fill('short')
+  await expect(page.getByRole('listitem').filter({ hasText: 'At least 12 characters' })).toContainText('not met')
+  await current.fill('x')
+  await confirm.fill('short')
+  await submit.click()
+  await expect(page.getByText(/New password: at least 12 characters/)).toBeVisible()
+
+  await next.fill('Bright-river-42')
+  await confirm.fill('Bright-river-42')
+  for (let i = 0; i < 3; i++) {
+    await current.fill('wrong-password')
+    await submit.click()
+    await expect(page.getByText("That's not your current password.")).toBeVisible()
+    await expect(current).toHaveValue('') // cleared once the server answered
+  }
+  await current.fill('wrong-password')
+  await submit.click()
+  await expect(page.getByRole('alert')).toContainText('Too many attempts. Wait 2 minutes')
+  await expect(submit).toBeDisabled()
+
+  await page.reload() // the mock's counters live in the page; a reload starts clean
+  await page.getByLabel('Current password').fill('Old-password-1')
+  await page.getByLabel('New password', { exact: true }).fill('Bright-river-42')
+  await page.getByLabel('Type the new password again').fill('Bright-river-42')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Password changed' })).toBeVisible()
+})
+
+test('self-service users see only Me and Org', async ({ page }) => {
+  await page.goto('/ui/me?as=self')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await expect(nav.getByRole('link')).toHaveText(['Org', 'Me'])
+})

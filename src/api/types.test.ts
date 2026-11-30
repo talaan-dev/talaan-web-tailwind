@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+import { passwordSchema } from './types'
+
+const policy = { min_length: 12, require_classes: 3, forbid_uid: true }
+const check = (next: string, current = 'Old-password-1', confirm = next) =>
+  passwordSchema(policy, 'carla').safeParse({ current, next, confirm })
+
+describe('password schema', () => {
+  it('accepts a password that meets the policy', () => expect(check('Bright-river-42').success).toBe(true))
+  it('rejects short, weak, uid-containing, reused or mismatched passwords', () => {
+    expect(check('Short-1').success).toBe(false)
+    expect(check('alllowercaseletters').success).toBe(false)
+    expect(check('Carla-is-great-1').success).toBe(false)
+    expect(check('Old-password-1').success).toBe(false)
+    expect(check('Bright-river-42', 'Old-password-1', 'Bright-river-43').success).toBe(false)
+    expect(check('Bright-river-42', '').success).toBe(false)
+  })
+})

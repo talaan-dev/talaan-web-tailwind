@@ -1,0 +1,61 @@
+import { Search } from 'lucide-react'
+import { useState } from 'react'
+import { first } from '@/api'
+import { Avatar } from '@/components/Avatar'
+import { Input } from '@/components/ui/input'
+import { rdnValue } from '@/lib/format'
+import { useProfile } from '@/lib/profile'
+import { usePeople } from '@/lib/queries'
+
+export function PeoplePage() {
+  const people = usePeople().data ?? []
+  const { open } = useProfile()
+  const [q, setQ] = useState('')
+  const names = new Map(people.map((p) => [p.dn, first(p, 'cn')]))
+  const shown = people
+    .filter((p) => `${first(p, 'cn')} ${first(p, 'uid')} ${first(p, 'title')} ${first(p, 'mail')}`.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
+  return (
+    <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-2xl font-semibold">People</h1>
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name, username, title" aria-label="Filter people" className="pl-8" />
+        </div>
+      </div>
+      <div className="overflow-hidden rounded-lg border bg-card">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Everyone in the directory</caption>
+          <thead className="border-b bg-secondary/50 text-left text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-4 py-2.5 font-medium">Name</th>
+              <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">Title</th>
+              <th scope="col" className="hidden px-4 py-2.5 font-medium lg:table-cell">Department</th>
+              <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">Manager</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((p) => (
+              <tr key={p.dn} onClick={() => open(p.dn)} className="cursor-pointer border-b last:border-0 hover:bg-accent">
+                <td className="px-4 py-2.5">
+                  <button type="button" onClick={(e) => (e.stopPropagation(), open(p.dn))} className="flex items-center gap-3 rounded-sm text-left">
+                    <Avatar name={first(p, 'cn')} className="size-8" />
+                    <span>
+                      <span className="block font-medium">{first(p, 'cn')}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{first(p, 'uid')}</span>
+                    </span>
+                  </button>
+                </td>
+                <td className="hidden px-4 py-2.5 md:table-cell">{first(p, 'title')}</td>
+                <td className="hidden px-4 py-2.5 lg:table-cell">{first(p, 'departmentNumber')}</td>
+                <td className="hidden px-4 py-2.5 sm:table-cell">{first(p, 'manager') ? names.get(first(p, 'manager')) ?? rdnValue(first(p, 'manager')) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!shown.length && <p className="p-6 text-center text-muted-foreground">No one matches "{q}". Try part of a name or a username.</p>}
+      </div>
+    </div>
+  )
+}

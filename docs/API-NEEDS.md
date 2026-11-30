@@ -27,7 +27,7 @@
 | Users/Groups CRUD, PATCH | `/scim/v2/Users`, `/scim/v2/Groups` | No: Bearer/Basic only |
 | Cluster status | `GET /raft/status` | No: cluster secret, not for browsers |
 | Login, edit, password, unlock | `talaan-web` HTML forms under `/ui/*` | Cookie yes, but HTML, not JSON |
-| Password change with current password | core `password_modify(.., old: Some(..), ..)` exists | Not exposed: `/ui/password` passes `old: None` (admin reset) |
+| Password change with current password | core `password_modify(.., old: Some(..), ..)` exists | talaan-web ≥ 0.4.2: HTML form, current password required; no JSON yet |
 
 The session cookie is `talaan_session; Path=/ui; HttpOnly; SameSite=Strict` (+ `Secure` when
 `secure_cookie`). Because of `Path=/ui`, the browser never sends it to `/api/v1` or `/scim`.
@@ -49,17 +49,48 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 | `GET /ui/api/events?after&limit` | same as /api/v1/events | admin History page + scrubber tick marks |
 | `GET /ui/api/timeline` | scrubber bounds | `{first:{seq,time}, head:{seq,time}}` |
 | `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
-| `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; 401 wrong current, 422 policy, 429 + Retry-After, locked |
+| `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; errors per the table below |
+| `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
 | `POST /ui/api/password/reset` `{dn,new}` | admin reset | today's `/ui/password` behaviour |
 | `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
 | `GET /ui/api/cluster` | admin cluster status | wraps raft status for admins only |
 
-**Core need (Franco):** an "effective rights" query, `rights(who, target_dn) -> {read: [attr], write: [attr]}`,
-so `/me` can say which of your own attributes you may edit. The UI hides controls from it; the
-server still enforces.
+`/me`'s `can.write` comes from `Directory::rights` (see Decided). The UI hides controls from it;
+the server still enforces.
 
-**Index check:** org children are `(manager=<dn>)`; is there an equality index on `manager`
-(and does it work with `asOf`)?
+### Error contract (Patrick's review)
+
+The UI matches on the problem `type`, never on the status alone, because a status can mean two
+things (an expired session and a wrong password must not look alike).
+
+| Situation | Status | `type` | UI does |
+|---|---|---|---|
+| No session, expired, or ended by a password change elsewhere | 401 | `urn:talaan:problem:no-session` | "Your session has ended. Sign in again." |
+| Wrong current password (counts toward lockout) | 403 | `urn:talaan:problem:wrong-current-password` | error on the Current password field |
+| New password fails the server's policy | 422 | `urn:talaan:problem:password-policy` | shows the server's `detail` on New password (the server's rule wins over the checklist) |
+| Account locked | 423 + `Retry-After` | `urn:talaan:problem:locked` | banner with the wait, button disabled |
+| Throttled | 429 + `Retry-After` | `urn:talaan:problem:throttled` | banner with the wait, button disabled |
+
+The live checklist in the form is a convenience only; the 0.6.0 password policy on the server is the check.
+
+## Security requirements for 0.6.0 (Patrick's review, adopted by Kyle)
+
+a. Every non-GET under `/ui/api`, **including `POST /ui/api/session`** (which can't carry a CSRF
+   token yet), requires a same-origin `Origin` or `Sec-Fetch-Site: same-origin`; otherwise 403.
+b. `PATCH /ui/api/entry` rejects `userPassword` and operational attributes **on the server**, with a
+   test. The UI hiding them is a convenience, not the rule.
+c. The SPA fallback never serves `index.html` for `/ui/api/*`: unknown API paths are 404
+   problem+json. Assets are served by tower-http `ServeDir`, not hand-made path joins.
+d. `/ui/api` responses carry `Cache-Control: no-store` and **never** CORS headers (`/me` returns the
+   CSRF token in a GET). Test: `Access-Control-Allow-Origin` is absent.
+e. `POST /ui/api/session` goes through the same throttle and lockout path as `/ui/login`.
+f. Reset and unlock are admin-checked in core and audited.
+g. The chart pins the initContainer image by digest (at least tag = appVersion).
+h. The CSP nonce is 128-bit from a CSPRNG; `index.html` is `no-store`.
+
+Note: session cookies are stateless HMAC, so `DELETE /ui/api/session` clears the browser's cookie
+but does not revoke it server-side (0.5.1 adds an epoch that a password change bumps). The UI
+must not tell users "logged out everywhere"; it clears its query cache on logout.
 
 ## Serving the static UI
 
@@ -82,10 +113,21 @@ Cross-Origin-Resource-Policy: same-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
-**Style nonce (decided):** Radix's Dialog/Sheet scroll lock (react-remove-scroll →
-react-style-singleton) injects a `<style>` element at runtime. Talaan reads `index.html` once,
-replaces `__CSP_NONCE__` per response with a fresh CSPRNG nonce in
-`<meta name="csp-nonce" content="__CSP_NONCE__">`, and sends the same `{N}` in `style-src`.
-At startup the app reads the meta tag and calls `setNonce` from `get-nonce`. Scripts need no nonce.
+**Style nonce: decided A (Kyle). B is kept for reference.** Both were measured in this repo's e2e tests.
+Radix's Dialog/Sheet scroll lock (react-remove-scroll → react-style-singleton) injects a `<style>`
+element at runtime. A hash can't allow it: its content changes with the scrollbar width.
+
+- **A. Per-response nonce.** Talaan reads `index.html` once, replaces `__CSP_NONCE__` in
+  `<meta name="csp-nonce" content="__CSP_NONCE__">` with a fresh 128-bit CSPRNG nonce per
+  response, and sends the same value in `style-src 'self' 'nonce-{N}'`. The app calls `get-nonce`'s
+  `setNonce` at startup. Scripts stay `'self'` only, and no inline style is ever built from data.
+  Result: zero CSP violations on every screen (`npm run e2e`).
+- **B. No nonce, our own CSS lock.** `style-src 'self'` only. Our stylesheet has
+  `body[data-scroll-locked] { overflow: hidden }`, the attribute Radix sets, so the lock still works
+  (asserted in e2e). The cost is one CSP violation logged each time a sheet or the palette opens
+  (`NONCE=off npm run e2e` shows it), which is noise in any CSP reporting, plus a skipped
+  scrollbar-gap padding, which doesn't matter here because the page body never scrolls.
+
+The app supports both: with no nonce in the meta tag it simply doesn't set one.
 
 Motion animates through `element.style` (CSSOM), which CSP allows, so no `unsafe-inline` is needed.
