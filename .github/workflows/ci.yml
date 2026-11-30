@@ -17,6 +17,11 @@ jobs:
         with:
           node-version: 26 # same major as the Dockerfile build stage
           cache: npm
+      - name: CI and the Dockerfile build stage use the same Node major
+        run: |
+          d="$(grep -oE 'node:[0-9]+' Dockerfile | head -1 | cut -d: -f2)"
+          c="$(node -p 'process.versions.node.split(".")[0]')"
+          [ "$d" = "$c" ] || { echo "Dockerfile builds with Node $d but CI runs Node $c"; exit 1; }
       - run: npm ci --ignore-scripts # no dependency needs install scripts
       - run: npm audit --audit-level=high
       - run: npm run lint
