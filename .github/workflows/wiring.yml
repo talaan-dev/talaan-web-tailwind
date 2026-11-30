@@ -10,7 +10,7 @@ jobs:
   real-against-branch:
     runs-on: ubuntu-latest
     env:
-      TALAAN_WEB_SHA: cac599d
+      TALAAN_WEB_SHA: a094bcf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
