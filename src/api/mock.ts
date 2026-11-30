@@ -1,4 +1,4 @@
-import { ApiError, PROBLEM, type Attrs, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
+import { ApiError, PROBLEM, type Attrs, type ClusterStatus, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
 
 // A small company whose history exercises the scrubber: joins, a manager move, title changes, leavers.
 const SUFFIX = 'ou=people,dc=example,dc=org'
@@ -76,6 +76,31 @@ export function stateAt(seq: number): Entry[] {
   return [...m.values()]
 }
 
+const GROUP_INFO: Record<string, string> = {
+  admins: 'Can change anything in the directory',
+  engineering: 'Everyone who builds the product',
+  'on-call': 'Paged when production breaks',
+  'people-team': 'Hiring, onboarding and people care',
+}
+
+/** Groups as Talaan stores them (groupOfNames + member), derived here from people's memberOf. */
+export function groupsAt(seq: number): Entry[] {
+  const members = new Map<string, string[]>()
+  for (const p of stateAt(seq))
+    for (const g of p.attributes.memberOf ?? []) members.set(g, [...(members.get(g) ?? []), p.dn])
+  return [...members].map(([dn, member]) => {
+    const cn = dn.split(',')[0].split('=')[1]
+    return { dn, attributes: { objectClass: ['groupOfNames'], cn: [cn], description: [GROUP_INFO[cn] ?? ''], member } }
+  })
+}
+
+const CLUSTER: ClusterStatus = {
+  id: 1, state: 'Leader', leader: 1, term: 7, last_applied: 0, voters: [1, 2, 3],
+  members: Object.fromEntries([1, 2, 3, 4].map((i) => [String(i), {
+    raft_url: `https://talaan-${i - 1}.talaan:8443`, ldap_url: `ldaps://talaan-${i - 1}.talaan:636`, api_url: `https://talaan-${i - 1}.talaan:8443`,
+  }])),
+}
+
 const POLICY: PasswordPolicy = { min_length: 12, require_classes: 3, forbid_uid: true }
 const MOCK_CURRENT = 'Old-password-1'
 
@@ -105,12 +130,21 @@ export const mockApi = {
       attributes: e.attributes,
       csrf: 'mock-csrf',
       can: admin
-        ? { admin, sections: ['people', 'org', 'history', 'me'], write: 'all' }
+        ? { admin, sections: ['people', 'groups', 'org', 'history', 'cluster', 'me'], write: 'all' }
         : { admin, sections: ['me', 'org'], write: { only: ['mail', 'telephoneNumber'] } },
     })
   },
   async search(o: { asOf?: number } = {}): Promise<Entry[]> {
     return wait(stateAt(o.asOf ?? LOG.length))
+  },
+  async groups(o: { asOf?: number } = {}): Promise<Entry[]> {
+    return wait(groupsAt(o.asOf ?? LOG.length))
+  },
+  async cluster(): Promise<ClusterStatus> {
+    // ?cluster=none previews a single server.
+    if (new URLSearchParams(location.search).get('cluster') === 'none')
+      throw new ApiError(404, PROBLEM.notClustered, 'This server is not part of a cluster.')
+    return wait({ ...CLUSTER, last_applied: LOG.length })
   },
   async history(dn: string): Promise<DirEvent[]> {
     return wait(LOG.filter((e) => e.dn === dn))

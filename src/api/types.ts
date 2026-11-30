@@ -14,13 +14,24 @@ export type DirEvent = {
 }
 export type Point = { seq: number; at_ms: number }
 export type Timeline = { first: Point; head: Point }
-export type Section = 'people' | 'org' | 'history' | 'me'
+export type Section = 'people' | 'groups' | 'org' | 'history' | 'cluster' | 'me'
 export type Grant = 'all' | 'nothing' | { only: string[] }
 export type Me = {
   dn: string
   attributes: Attrs
   csrf: string
   can: { admin: boolean; sections: Section[]; write: Grant }
+}
+/** talaan-raft's Status, as GET /ui/api/cluster returns it for admins. */
+export type ClusterMember = { raft_url: string; ldap_url: string; api_url: string }
+export type ClusterStatus = {
+  id: number // the member that answered
+  state: 'Leader' | 'Follower' | 'Candidate' | 'Learner'
+  leader: number | null
+  term: number
+  last_applied: number | null
+  voters: number[]
+  members: Record<string, ClusterMember>
 }
 export type PasswordPolicy = {
   min_length: number
@@ -35,6 +46,7 @@ export const PROBLEM = {
   policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
   locked: 'urn:talaan:problem:locked', // 423 + Retry-After
   throttled: 'urn:talaan:problem:throttled', // 429 + Retry-After
+  notClustered: 'urn:talaan:problem:not-clustered', // 404 on /cluster: a single server
 } as const
 
 /** RFC 9457 problem+json, as /ui/api answers errors. */

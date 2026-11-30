@@ -2,6 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '@/api'
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me })
+export const useGroups = () => useQuery({ queryKey: ['groups'], queryFn: () => api.groups() })
+export const useCluster = () => useQuery({ queryKey: ['cluster'], queryFn: api.cluster, retry: false, refetchInterval: 10_000 })
 export const useTimeline = () => useQuery({ queryKey: ['timeline'], queryFn: api.timeline })
 export const useEvents = () => useQuery({ queryKey: ['events'], queryFn: api.events })
 export const useHistory = (dn: string | null) =>
