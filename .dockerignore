@@ -1,0 +1,14 @@
+node_modules
+dist
+test-results
+playwright-report
+.git
+.github
+e2e
+docs
+*.md
+# Never let a stray local secret reach the build context (the build cache and max provenance record it).
+.env*
+*.pem
+*.key
+coverage

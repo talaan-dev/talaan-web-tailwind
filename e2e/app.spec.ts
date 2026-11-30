@@ -38,7 +38,11 @@ for (const scheme of ['light', 'dark'] as const) {
           await expect(page.getByText(s.ready).or(page.getByLabel(s.ready)).first()).toBeVisible()
           await page.waitForTimeout(300)
           await axe(page)
-          if (SHOTS) await page.screenshot({ path: `${SHOTS}/${s.name}-${scheme}-${vp.n}.png` })
+          if (SHOTS) {
+            // Docs screenshots must not show the mock's test password (readers could take it for a default).
+            await page.locator('[data-mock-hint]').evaluateAll((els) => els.forEach((el) => el.remove()))
+            await page.screenshot({ path: `${SHOTS}/${s.name}-${scheme}-${vp.n}.png` })
+          }
           expect(csp).toEqual([])
         })
       }

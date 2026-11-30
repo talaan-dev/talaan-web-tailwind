@@ -123,7 +123,7 @@ export function PasswordPage() {
         </Button>
       </form>
       {usingMock && (
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p data-mock-hint className="mt-4 text-xs text-muted-foreground">
           Prototype on mock data: the current password is <code className="font-mono">Old-password-1</code>.
         </p>
       )}
