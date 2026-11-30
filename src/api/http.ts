@@ -47,7 +47,31 @@ export function createHttpApi(opts: Opts = {}) {
   let csrf: string | null = null // memory only: never stored
 
   // No retries in here: a POST that failed may still have happened. Queries retry in the QueryClient, GETs only.
-  async function call<T>(ep: Endpoint, o: { query?: Record<string, string | number | undefined>; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  type CallOpts = { query?: Record<string, string | number | undefined>; body?: unknown; signal?: AbortSignal }
+
+  /** The CSRF token is derived from the session cookie, so it rotates whenever the cookie is reissued. */
+  async function refreshCsrf(signal?: AbortSignal) {
+    csrf = (await call<Me>('GET /ui/api/me', { signal })).csrf
+  }
+  /** After sign-in or a password change: take the new token from the answer if the server sends it, else ask /me. */
+  async function afterCookieReissue(res: unknown, signal?: AbortSignal) {
+    const t = (res as { csrf?: unknown } | undefined)?.csrf
+    if (typeof t === 'string') csrf = t
+    else await refreshCsrf(signal)
+  }
+
+  // A write refused with 403 csrf was not applied, so it is safe to refresh the token once and retry once.
+  async function write<T>(ep: Endpoint, o: CallOpts): Promise<T> {
+    try {
+      return await call<T>(ep, o)
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.type !== PROBLEM.csrf) throw e
+      await refreshCsrf(o.signal)
+      return call<T>(ep, o)
+    }
+  }
+
+  async function call<T>(ep: Endpoint, o: CallOpts = {}): Promise<T> {
     const [method, path] = ep.split(' ') as [string, string]
     const qs = new URLSearchParams()
     for (const [k, v] of Object.entries(o.query ?? {})) if (v !== undefined) qs.set(k, String(v))
@@ -76,7 +100,8 @@ export function createHttpApi(opts: Opts = {}) {
 
   return {
     async login(body: { username: string; password: string }): Promise<void> {
-      await call<void>('POST /ui/api/session', { body })
+      csrf = null
+      await afterCookieReissue(await call<unknown>('POST /ui/api/session', { body }))
     },
     async logout(): Promise<void> {
       try {
@@ -100,8 +125,9 @@ export function createHttpApi(opts: Opts = {}) {
     },
     timeline: (signal?: AbortSignal) => call<Timeline>('GET /ui/api/timeline', { signal }),
     passwordPolicy: (signal?: AbortSignal) => call<PasswordPolicy>('GET /ui/api/password/policy', { signal }),
-    changePassword: (body: { current: string; new: string }, signal?: AbortSignal) =>
-      call<void>('POST /ui/api/password', { body, signal }),
+    async changePassword(body: { current: string; new: string }, signal?: AbortSignal): Promise<void> {
+      await afterCookieReissue(await write<unknown>('POST /ui/api/password', { body, signal }), signal)
+    },
     cluster: (signal?: AbortSignal) => call<ClusterStatus>('GET /ui/api/cluster', { signal }),
   }
 }

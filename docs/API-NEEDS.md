@@ -41,7 +41,7 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 
 | Method + path | Purpose | Notes |
 |---|---|---|
-| `POST /ui/api/session` `{username,password}` | log in | sets the cookie, 204; errors per the table below (`invalid-credentials`, throttled, locked) |
+| `POST /ui/api/session` `{username,password}` | log in | sets the cookie; `200 {csrf}` preferred, `204` accepted (see CSRF token rotation); errors per the table below |
 | `DELETE /ui/api/session` | log out | clears the cookie |
 | `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}` |
 | `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
@@ -66,6 +66,12 @@ shows roles and addresses only and says so.
 **JSON shapes:** entries are `entry_json` (`{dn, attributes: {name: [values]}}`) everywhere,
 including the `entry` inside `/history` and `/events` items (`{seq, at_ms, actor, dn, kind, entry}`,
 `kind` lowercase). Core's own `Entry` serde shape must not leak into `/ui/api`.
+
+**CSRF token rotation:** the token is derived from the session cookie, so it changes whenever
+the cookie is reissued: after sign-in and after your own password change. Preferred: `POST
+/ui/api/session` and `POST /ui/api/password` answer `200 {"csrf": "<new token>"}`. The client also
+copes with `204`: it then reads `/me` again. A write refused with 403 `csrf` was not applied, so
+the client refreshes the token once and retries once (Patrick).
 
 **Drift check:** this repo's `src/api/contract.test.ts` fails if the client's endpoints or problem
 types and this document disagree. Change both together.

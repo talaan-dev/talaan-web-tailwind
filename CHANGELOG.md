@@ -32,7 +32,10 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   problem+json errors typed by `type`, no retries on writes (reads retry once on network or 5xx),
   requests cancelled when you leave a page, and a sign-in redirect that only returns to paths
   under `/ui/`. A contract test keeps the client and `docs/API-NEEDS.md` in step.
+  The CSRF token follows the session cookie: it is picked up again after sign-in and after a
+  password change, and a write refused for a stale token is retried once with a fresh one.
 - Sign-in page and sign out. Signing out ends the session in this browser.
+- Development proxy: `VITE_API=http npm run dev` forwards `/ui/api` to `TALAAN_URL`.
 - Tests: unit (Vitest) and end-to-end (Playwright) with axe accessibility checks and a strict-CSP
   test server.
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.

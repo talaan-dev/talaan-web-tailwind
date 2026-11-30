@@ -12,7 +12,9 @@ export type Seen = { method: string; path: string; headers: IncomingMessage['hea
 export async function startStub() {
   const seen: Seen[] = []
   let session = false
-  const csrf = 'stub-csrf-' + Math.random().toString(36).slice(2)
+  // Like talaan-web, the token follows the cookie: a new one after sign-in and after a password change.
+  const token = () => 'stub-csrf-' + Math.random().toString(36).slice(2)
+  let csrf = token()
   let wrong = 0
   let failNext: number | null = null // force one status, e.g. 503, for retry tests
 
@@ -43,6 +45,7 @@ export async function startStub() {
       if (body?.username !== 'maria' || body?.password !== 'Old-password-1')
         return problem(res, 401, PROBLEM.invalidCredentials, "That username and password don't match.")
       session = true
+      csrf = token()
       return json(res, 204)
     }
     if (!session) return problem(res, 401, PROBLEM.noSession, 'Sign in again.')
@@ -64,6 +67,7 @@ export async function startStub() {
         if (wrong >= 3) return problem(res, 429, PROBLEM.throttled, 'Too many attempts.', 120)
         if (body?.current !== 'Old-password-1') return (wrong++, problem(res, 403, PROBLEM.wrongCurrent, "That's not your current password."))
         if (String(body?.new ?? '').length < 12) return problem(res, 422, PROBLEM.policy, 'Use at least 12 characters.')
+        csrf = token()
         return json(res, 204)
       case 'GET /ui/api/cluster': return problem(res, 404, PROBLEM.notClustered, 'This server is not part of a cluster.')
     }
@@ -74,6 +78,7 @@ export async function startStub() {
     base: `http://127.0.0.1:${port}`,
     seen,
     failNextWith: (s: number) => void (failNext = s),
+    rotateCsrf: () => void (csrf = token()), // as if the cookie were reissued elsewhere
     close: () => new Promise<void>((r) => server.close(() => r())),
   }
 }

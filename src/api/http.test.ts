@@ -53,10 +53,28 @@ describe('http client against the stub', () => {
     expect(stub.seen.filter((s) => s.method === 'GET').every((s) => !s.headers['x-csrf-token'])).toBe(true)
   })
 
-  it('without the token the server refuses a write with the csrf type', async () => {
+  it('sign-in picks up the rotated token, so the first write works without reading /me first', async () => {
     const api = client()
-    await api.login({ username: 'maria', password: 'Old-password-1' }) // session, but /me never read
-    expect((await rejects(api.changePassword({ current: 'x', new: 'y' }))).type).toBe(PROBLEM.csrf)
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    await api.changePassword({ current: 'Old-password-1', new: 'Bright-river-42' })
+  })
+
+  it('a password change rotates the token, and the next write still works', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    await api.changePassword({ current: 'Old-password-1', new: 'Bright-river-42' })
+    await api.changePassword({ current: 'Old-password-1', new: 'Calm-harbour-77' }) // the stub keeps the old password
+    const posts = stub.seen.filter((s) => s.path === '/ui/api/password')
+    expect(posts[0].headers['x-csrf-token']).not.toBe(posts[1].headers['x-csrf-token'])
+  })
+
+  it('a stale token: refresh /me once, retry once; a second refusal surfaces', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    stub.rotateCsrf()
+    await api.changePassword({ current: 'Old-password-1', new: 'Bright-river-42' })
+    const posts = stub.seen.filter((s) => s.path === '/ui/api/password')
+    expect(posts).toHaveLength(2) // the refused one, then the retry
   })
 
   it('password errors map by type, with Retry-After', async () => {
