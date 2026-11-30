@@ -53,8 +53,8 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 | `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
 | `POST /ui/api/password/reset` `{dn,new}` | admin reset | today's `/ui/password` behaviour |
 | `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
-| `GET /ui/api/cluster` | admin cluster status | talaan-raft's `Status` JSON as-is, admins only; a single server answers 404 `urn:talaan:problem:not-clustered` |
-| `GET /ui/api/search?filter=(objectClass=groupOfNames)&attrs=cn,description,member` | Groups page | no new endpoint: the same search |
+| `GET /ui/api/cluster` | admin cluster status | talaan-raft's `Status` JSON, admins only (checked on the server); a single server answers 404 `urn:talaan:problem:not-clustered`. Strip userinfo (`user:pass@`) from member URLs before sending them, or refuse such URLs in config (Patrick) |
+| `GET /ui/api/search?filter=(\|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))&attrs=cn,description,member,uniqueMember,memberUid` | Groups page | no new endpoint: the same search, all three group kinds core knows |
 
 `/me`'s `can.write` comes from `Directory::rights` (see Decided). The UI hides controls from it;
 the server still enforces.

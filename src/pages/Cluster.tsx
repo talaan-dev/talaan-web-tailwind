@@ -29,7 +29,7 @@ export function ClusterPage() {
             {[
               ['Leader', s.leader != null ? `Member ${s.leader}` : 'None (electing)'],
               ['Term', String(s.term)],
-              ['Changes applied', s.last_applied != null ? String(s.last_applied) : '—'],
+              ['Changes applied here', s.last_applied != null ? String(s.last_applied) : '—'],
               ['Voting members', `${s.voters.length} of ${Object.keys(s.members).length}`],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg border bg-card p-4">

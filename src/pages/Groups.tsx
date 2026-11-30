@@ -1,9 +1,17 @@
 import { useState } from 'react'
-import { first } from '@/api'
+import { first, type Entry } from '@/api'
 import { Avatar } from '@/components/Avatar'
 import { useProfile } from '@/lib/profile'
 import { useGroups, usePeople } from '@/lib/queries'
 import { cn } from '@/lib/utils'
+
+/** Member DNs of any group kind: groupOfNames (member), groupOfUniqueNames (uniqueMember), posixGroup (memberUid). */
+function memberDns(g: Entry, people: Entry[]): string[] {
+  const a = g.attributes
+  const byUid = (uid: string) => people.find((p) => first(p, 'uid') === uid)?.dn ?? `uid=${uid}`
+  // uniqueMember may carry an optional "#'bits'" suffix (RFC 4519); strip it.
+  return [...new Set([...(a.member ?? []), ...(a.uniqueMember ?? []).map((d) => d.replace(/#'[01]*'B$/, '')), ...(a.memberUid ?? []).map(byUid)])]
+}
 
 export function GroupsPage() {
   const groups = [...(useGroups().data ?? [])].sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
@@ -12,7 +20,7 @@ export function GroupsPage() {
   const [picked, setPicked] = useState<string | null>(null)
   const group = groups.find((g) => g.dn === picked) ?? groups[0]
   const name = (dn: string) => first(people.find((p) => p.dn === dn), 'cn') || dn
-  const members = (group?.attributes.member ?? []).slice().sort((a, b) => name(a).localeCompare(name(b)))
+  const members = (group ? memberDns(group, people) : []).sort((a, b) => name(a).localeCompare(name(b)))
 
   return (
     <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
@@ -38,7 +46,7 @@ export function GroupsPage() {
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="font-medium">{first(g, 'cn')}</span>
-                      <span className="tabular text-sm text-muted-foreground">{g.attributes.member?.length ?? 0}</span>
+                      <span className="tabular text-sm text-muted-foreground">{memberDns(g, people).length}</span>
                     </span>
                     <span className="block text-sm text-muted-foreground">{first(g, 'description')}</span>
                   </button>

@@ -83,14 +83,18 @@ const GROUP_INFO: Record<string, string> = {
   'people-team': 'Hiring, onboarding and people care',
 }
 
-/** Groups as Talaan stores them (groupOfNames + member), derived here from people's memberOf. */
+/** Groups as Talaan stores them, derived here from people's memberOf. on-call is a posixGroup
+ *  (memberUid holds uids, not DNs) so the UI exercises all three group kinds core knows. */
 export function groupsAt(seq: number): Entry[] {
   const members = new Map<string, string[]>()
   for (const p of stateAt(seq))
     for (const g of p.attributes.memberOf ?? []) members.set(g, [...(members.get(g) ?? []), p.dn])
   return [...members].map(([dn, member]) => {
     const cn = dn.split(',')[0].split('=')[1]
-    return { dn, attributes: { objectClass: ['groupOfNames'], cn: [cn], description: [GROUP_INFO[cn] ?? ''], member } }
+    const info = { cn: [cn], description: [GROUP_INFO[cn] ?? ''] }
+    return cn === 'on-call'
+      ? { dn, attributes: { objectClass: ['posixGroup'], ...info, memberUid: member.map((d) => d.split(',')[0].split('=')[1]) } }
+      : { dn, attributes: { objectClass: ['groupOfNames'], ...info, member } }
   })
 }
 
