@@ -1,0 +1,47 @@
+import { createRootRoute, createRoute, createRouter, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { z } from 'zod'
+import { AppShell } from '@/components/AppShell'
+import { HistoryPage } from '@/pages/History'
+import { MePage } from '@/pages/Me'
+import { OrgPage } from '@/pages/Org'
+import { PasswordPage } from '@/pages/Password'
+import { PeoplePage } from '@/pages/People'
+
+const root = createRootRoute({
+  component: AppShell,
+  notFoundComponent: () => (
+    <div className="p-6">
+      <h1 className="text-2xl font-semibold">Nothing here</h1>
+      <p className="mt-1 text-muted-foreground">This page doesn't exist. <Link to="/org" className="text-primary underline">Go to the org</Link>.</p>
+    </div>
+  ),
+})
+const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component })
+
+const org = createRoute({
+  getParentRoute: () => root,
+  path: '/org',
+  validateSearch: z.object({ asOf: z.number().int().positive().optional() }),
+  component: function OrgRoute() {
+    const { asOf } = org.useSearch()
+    const navigate = useNavigate({ from: '/org' })
+    return <OrgPage asOf={asOf ?? null} setAsOf={(s) => navigate({ search: s == null ? {} : { asOf: s }, replace: true })} />
+  },
+})
+
+const routeTree = root.addChildren([
+  createRoute({ getParentRoute: () => root, path: '/', beforeLoad: () => { throw redirect({ to: '/org' }) } }),
+  org,
+  page('/people', PeoplePage),
+  page('/history', HistoryPage),
+  page('/me', MePage),
+  page('/me/password', PasswordPage),
+])
+
+export const router = createRouter({ routeTree, basepath: '/ui' })
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}

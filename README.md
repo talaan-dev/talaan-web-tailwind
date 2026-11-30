@@ -8,7 +8,9 @@ no scripts). This one is a single-page app for people who want a richer experien
 static files that Talaan serves at `/ui`, on the same origin as the API, so the login cookie works
 with no CORS and no tokens in the browser.
 
-> Status: early. Design and API needs are under review; nothing is released yet.
+> Status: prototype on mock data. It does not talk to a Talaan server yet; nothing is released.
+> The design plan is in [docs/DESIGN.md](docs/DESIGN.md), and what the server must provide is in
+> [docs/API-NEEDS.md](docs/API-NEEDS.md).
 
 ## Stack
 
@@ -19,8 +21,14 @@ Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), Motion, TanStack Qu
 ```sh
 npm ci
 npm run dev     # http://localhost:5173/ui/
+npm test        # unit tests
 npm run build   # static files in dist/
+npx playwright install chromium
+npm run e2e     # end-to-end + accessibility, against dist/ with the production headers
 ```
+
+The prototype signs you in as an admin. Add `?as=self` to the first URL to see what an ordinary
+user sees. On the Change password screen, the mock's current password is `Old-password-1`.
 
 ## Security
 

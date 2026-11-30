@@ -102,10 +102,21 @@ Cross-Origin-Resource-Policy: same-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
-**Style nonce (decided):** Radix's Dialog/Sheet scroll lock (react-remove-scroll →
-react-style-singleton) injects a `<style>` element at runtime. Talaan reads `index.html` once,
-replaces `__CSP_NONCE__` per response with a fresh CSPRNG nonce in
-`<meta name="csp-nonce" content="__CSP_NONCE__">`, and sends the same `{N}` in `style-src`.
-At startup the app reads the meta tag and calls `setNonce` from `get-nonce`. Scripts need no nonce.
+**Style nonce: two options, measured in this repo's e2e tests** (Kyle chose A; Carl leans to B).
+Radix's Dialog/Sheet scroll lock (react-remove-scroll → react-style-singleton) injects a `<style>`
+element at runtime. A hash can't allow it: its content changes with the scrollbar width.
+
+- **A. Per-response nonce.** Talaan reads `index.html` once, replaces `__CSP_NONCE__` in
+  `<meta name="csp-nonce" content="__CSP_NONCE__">` with a fresh 128-bit CSPRNG nonce per
+  response, and sends the same value in `style-src 'self' 'nonce-{N}'`. The app calls `get-nonce`'s
+  `setNonce` at startup. Scripts stay `'self'` only, and no inline style is ever built from data.
+  Result: zero CSP violations on every screen (`npm run e2e`).
+- **B. No nonce, our own CSS lock.** `style-src 'self'` only. Our stylesheet has
+  `body[data-scroll-locked] { overflow: hidden }`, the attribute Radix sets, so the lock still works
+  (asserted in e2e). The cost is one CSP violation logged each time a sheet or the palette opens
+  (`NONCE=off npm run e2e` shows it), which is noise in any CSP reporting, plus a skipped
+  scrollbar-gap padding, which doesn't matter here because the page body never scrolls.
+
+The app supports both: with no nonce in the meta tag it simply doesn't set one.
 
 Motion animates through `element.style` (CSSOM), which CSP allows, so no `unsafe-inline` is needed.

@@ -13,9 +13,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with: { node-version: 22, cache: npm }
-      - run: npm ci
+      - run: npm ci --ignore-scripts # no dependency needs install scripts
       - run: npm audit --audit-level=high
       - run: npm run lint
+      - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
       - name: No inline scripts or styles in the build (CSP)
         run: "! grep -rlE '<script>|<style|style=\"' dist/index.html"

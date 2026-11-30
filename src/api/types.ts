@@ -1,0 +1,80 @@
+import { z } from 'zod'
+
+// Shapes follow talaan-api's JSON (entry_json, DirectoryEvent) and docs/API-NEEDS.md.
+export type Attrs = Record<string, string[]>
+export type Entry = { dn: string; attributes: Attrs }
+export type EventKind = 'added' | 'modified' | 'deleted' | 'renamed'
+export type DirEvent = {
+  seq: number
+  at_ms: number
+  actor: string
+  dn: string
+  kind: EventKind
+  entry: Entry | null
+}
+export type Point = { seq: number; at_ms: number }
+export type Timeline = { first: Point; head: Point }
+export type Section = 'people' | 'org' | 'history' | 'me'
+export type Grant = 'all' | 'nothing' | { only: string[] }
+export type Me = {
+  dn: string
+  attributes: Attrs
+  csrf: string
+  can: { admin: boolean; sections: Section[]; write: Grant }
+}
+export type PasswordPolicy = {
+  min_length: number
+  require_classes: number // of lower, upper, digit, symbol
+  forbid_uid: boolean
+}
+
+/** RFC 9457 problem+json, as /ui/api answers errors. */
+export class ApiError extends Error {
+  status: number
+  detail: string
+  retryAfter?: number
+  constructor(status: number, detail: string, retryAfter?: number) {
+    super(detail)
+    this.status = status
+    this.detail = detail
+    this.retryAfter = retryAfter
+  }
+}
+
+export const first = (e: Entry | undefined, attr: string) => e?.attributes[attr]?.[0] ?? ''
+
+export function classesOf(s: string) {
+  return [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter((r) => r.test(s)).length
+}
+
+/** The live checklist and the zod schema share these rules, so what you see is what's enforced. */
+export function policyRules(p: PasswordPolicy, uid: string) {
+  return [
+    { id: 'length', label: `At least ${p.min_length} characters`, ok: (s: string) => s.length >= p.min_length },
+    {
+      id: 'classes',
+      label: `${p.require_classes} of: lowercase, uppercase, number, symbol`,
+      ok: (s: string) => classesOf(s) >= p.require_classes,
+    },
+    ...(p.forbid_uid && uid
+      ? [{ id: 'uid', label: 'Does not contain your username', ok: (s: string) => !s.toLowerCase().includes(uid.toLowerCase()) }]
+      : []),
+  ]
+}
+
+export function passwordSchema(p: PasswordPolicy, uid: string) {
+  const rules = policyRules(p, uid)
+  return z
+    .object({
+      current: z.string().min(1, 'Enter your current password.'),
+      next: z.string(),
+      confirm: z.string(),
+    })
+    .superRefine((v, ctx) => {
+      const failed = rules.find((r) => !r.ok(v.next))
+      if (failed) ctx.addIssue({ code: 'custom', path: ['next'], message: `New password: ${failed.label.toLowerCase()}.` })
+      else if (v.next === v.current)
+        ctx.addIssue({ code: 'custom', path: ['next'], message: 'Choose a password different from your current one.' })
+      if (v.confirm !== v.next) ctx.addIssue({ code: 'custom', path: ['confirm'], message: "The two new passwords don't match." })
+    })
+}

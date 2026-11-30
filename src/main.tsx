@@ -1,10 +1,34 @@
+import '@fontsource-variable/schibsted-grotesk'
+import '@fontsource-variable/atkinson-hyperlegible-next'
+import './index.css'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { RouterProvider } from '@tanstack/react-router'
+import { setNonce } from 'get-nonce'
+import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { applyTheme, readPref } from '@/lib/theme'
+import { ProfileProvider } from '@/lib/profile'
+import { ToastProvider } from '@/lib/toast'
+import { router } from '@/router'
+
+// Talaan swaps __CSP_NONCE__ per response; Radix's scroll lock tags its <style> with it.
+const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content
+if (nonce && nonce !== '__CSP_NONCE__') setNonce(nonce)
+applyTheme(readPref()) // before first paint, without an inline script
+
+const queries = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <QueryClientProvider client={queries}>
+      <MotionConfig reducedMotion="user">
+        <ToastProvider>
+          <ProfileProvider>
+            <RouterProvider router={router} />
+          </ProfileProvider>
+        </ToastProvider>
+      </MotionConfig>
+    </QueryClientProvider>
   </StrictMode>,
 )
