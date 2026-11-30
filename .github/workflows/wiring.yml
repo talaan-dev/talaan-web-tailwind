@@ -10,7 +10,7 @@ jobs:
   real-against-branch:
     runs-on: ubuntu-latest
     env:
-      TALAAN_WEB_SHA: a094bcf
+      TALAAN_WEB_SHA: v0.5.0 # released on crates.io
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
