@@ -1,5 +1,22 @@
 # API needs (for Franco and Carl)
 
+## Decided (Kyle, 2026-11-30)
+
+- JSON for the browser lives under `/ui/api/*`, on talaan-web's session, CSRF and ACL. Carl owns it;
+  Franco adds the core hooks. `/api/v1` stays token/Basic, and **the session cookie is never accepted
+  on `/api/v1`**, with a test that proves it.
+- `/ui/api` errors are problem+json only: no HTML, no stack traces.
+- 0.5.1 security fix: changing your own password requires the current one (a wrong one counts toward
+  lockout; your other sessions are invalidated). `/ui/api/password` follows the same rule; admin
+  resets are separate and audited.
+- The scroll lock stays. Talaan injects a per-response CSP style nonce (see below). No `'unsafe-inline'`.
+- With `ui = "tailwind"`, talaan-web runs in an "api only" mode (only `/ui/api` is mounted). That's Carl's call.
+- Franco's core plan: `Directory::rights(client, who, dn) -> {read, write: All|Only[attrs]|Nothing, add, delete}`;
+  `Store::first()` + `Directory::timeline()` (compaction moves `first`, so the UI clamps to it);
+  `manager` is already equality-indexed, and asOf uses the historical index.
+- UI rules from those answers: operational attributes are never editable; `userPassword` is never
+  shown in generic edit forms (password endpoints only).
+
 ## What exists today
 
 | Need | Today | Usable from the browser? |
@@ -51,7 +68,8 @@ server still enforces.
   fallback (any other `GET /ui/*` with `Accept: text/html` → `index.html`).
 - Cache: `/ui/assets/*` (hashed names) `public, max-age=31536000, immutable`; `index.html` `no-store`.
 - Chart: `web.ui: tailwind` adds an initContainer from `ghcr.io/talaan-dev/talaan-web-tailwind:<ver>`
-  (static files only, rootless) that copies into an emptyDir mounted at `assets_dir`.
+  (static files only, rootless) that copies into an emptyDir mounted at `assets_dir`. Runs as 65532,
+  read-only root FS, no capabilities. Image: built files at `/ui` plus a static `cp`; tags `vX.Y.Z` → `X.Y.Z`.
 
 ## Headers for /ui (exact)
 
@@ -64,12 +82,10 @@ Cross-Origin-Resource-Policy: same-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
-**Why a style nonce:** Radix's Dialog/Sheet scroll lock (react-remove-scroll) injects a `<style>`
-element at runtime. With `style-src 'self'` alone it is blocked, and the background scrolls behind
-open sheets. Fix: Talaan replaces `__CSP_NONCE__` in `index.html` with a fresh random nonce per
-response (a `<meta name="csp-nonce">`), sends the same `{N}` in the header, and the app passes it
-to Radix via `get-nonce`. Scripts need no nonce. If you'd rather not template `index.html`, the
-fallback is `style-src 'self'` and I'll prove in Playwright that nothing else is blocked. The
-open-sheet scroll lock is then the one thing we lose.
+**Style nonce (decided):** Radix's Dialog/Sheet scroll lock (react-remove-scroll →
+react-style-singleton) injects a `<style>` element at runtime. Talaan reads `index.html` once,
+replaces `__CSP_NONCE__` per response with a fresh CSPRNG nonce in
+`<meta name="csp-nonce" content="__CSP_NONCE__">`, and sends the same `{N}` in `style-src`.
+At startup the app reads the meta tag and calls `setNonce` from `get-nonce`. Scripts need no nonce.
 
 Motion animates through `element.style` (CSSOM), which CSP allows, so no `unsafe-inline` is needed.
