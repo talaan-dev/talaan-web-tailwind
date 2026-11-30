@@ -83,7 +83,7 @@ types and this document disagree. Change both together.
 
 | Who | Sections in `/me` | Can also |
 |---|---|---|
-| Everyone signed in | `me`, `org` (and People/Groups data as their read rules allow) | change their own password |
+| Everyone signed in | `me`, `org` only (Kyle: People, Groups and History are manager sections) | change their own password |
 | **Directory manager**: read and write every attribute of every suffix by the access rules (`is_directory_manager`, worked out per request, never stored) | `people`, `groups`, `org`, `history`, `me` | the change feed (History), the admin parts of People and Groups, resets that `rights()` allows |
 | **Configured admin** (`Principal::Admin`: the root DN, or the API token) | the manager's, plus `cluster` before `me` | Cluster, unlock/disable (incl. SCIM `active`), backup, config, limits |
 
