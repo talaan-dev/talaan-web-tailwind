@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronDown, ChevronRight, Maximize, Minus, Plus } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { first, type Entry } from '@/api'
@@ -19,6 +19,8 @@ export function OrgCanvas({
   onOpen: (dn: string) => void
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  // reducedMotion="user" only stops transforms; edge paths morph their `d`, so stop that here.
+  const still = useReducedMotion() ?? false
   const { nodes, width, height } = useMemo(() => layout(buildForest(entries), collapsed), [entries, collapsed])
   const byDn = useMemo(() => new Map(nodes.map((n) => [n.dn, n])), [nodes])
   const box = useRef<HTMLDivElement>(null)
@@ -141,6 +143,7 @@ export function OrgCanvas({
                 const d = edge(n)
                 return d ? (
                   <motion.path key={n.dn} initial={{ opacity: 0, d }} animate={{ opacity: 1, d }} exit={{ opacity: 0 }}
+                    transition={still ? { duration: 0 } : undefined}
                     fill="none" className="stroke-input" strokeWidth={1.5} />
                 ) : null
               })}

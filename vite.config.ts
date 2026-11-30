@@ -17,6 +17,7 @@ export default defineConfig({
   build: { assetsInlineLimit: 0 }, // CSP: no data: URIs
   server: {
     host: 'localhost', // never 0.0.0.0: the proxy would expose a real Talaan to the network
+    // Vite's host check (allowedHosts) stops DNS rebinding to this proxy: never set it to true.
     proxy: {
       '/ui/api': {
         target: talaan,

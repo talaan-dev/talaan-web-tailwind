@@ -5,15 +5,25 @@ import { Avatar } from '@/components/Avatar'
 import { PersonDetails } from '@/components/ProfileSheet'
 import { Button } from '@/components/ui/button'
 import { sameDn } from '@/lib/dn'
+import { Empty, gate } from '@/components/States'
 import { useProfile } from '@/lib/profile'
 import { useMe, usePeople } from '@/lib/queries'
 
 export function MePage() {
-  const me = useMe().data
-  const people = usePeople().data ?? []
+  const mq = useMe()
+  const pq = usePeople()
+  const me = mq.data
+  const people = pq.data ?? []
   const { open } = useProfile()
   const entry = people.find((p) => sameDn(p.dn, me?.dn))
-  if (!me || !entry) return <p className="p-6 text-muted-foreground">Loading your profile…</p>
+  const blocked = gate('your profile', mq, pq)
+  if (blocked || !me) return blocked
+  if (!entry)
+    return (
+      <div className="p-4 md:p-6">
+        <Empty title="Your account has no profile entry.">You can still change your password. Ask an admin if this looks wrong.</Empty>
+      </div>
+    )
   const manager = first(entry, 'manager')
   const team = manager ? people.filter((p) => sameDn(first(p, 'manager'), manager) && !sameDn(p.dn, me.dn)) : []
   return (

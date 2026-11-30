@@ -178,3 +178,31 @@ test('sign in returns only to a safe path, and sign out goes to sign-in', async 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/ui\/login$/)
 })
+
+test('a failed load says what failed and offers to try again', async ({ page }) => {
+  for (const [path, what] of [['/ui/people?fail=search', 'people'], ['/ui/history?fail=events', 'the history'], ['/ui/org?fail=search', 'the org']]) {
+    await page.goto(path)
+    const alert = page.getByRole('alert')
+    await expect(alert).toContainText(`Couldn't load ${what}.`, { timeout: 10_000 }) // after the one GET retry
+    await expect(alert).toContainText('The directory did not answer in time.')
+    await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible()
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+    expect(r.violations).toEqual([])
+  }
+})
+
+test.describe('motion', () => {
+  const sheetAnimation = async (page: Page) => {
+    await page.goto('/ui/people')
+    await page.getByRole('button', { name: /Carla Ramos/ }).click()
+    return page.getByRole('dialog', { name: 'Carla Ramos' }).evaluate((el) => getComputedStyle(el).animationDuration)
+  }
+  test.describe('reduced', () => {
+    test.use({ reducedMotion: 'reduce' })
+    test('sheets appear instantly', async ({ page }) => expect(parseFloat(await sheetAnimation(page))).toBeLessThan(0.001))
+  })
+  test.describe('full', () => {
+    test.use({ reducedMotion: 'no-preference' })
+    test('sheets slide in', async ({ page }) => expect(parseFloat(await sheetAnimation(page))).toBeGreaterThan(0.1))
+  })
+})

@@ -117,3 +117,16 @@ body[data-scroll-locked] {
   overflow: hidden !important;
   overscroll-behavior: contain;
 }
+
+/* Reduced motion: CSS animations (sheets, dialogs) and transitions become instant.
+   Motion handles its own animations via <MotionConfig reducedMotion="user">. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
