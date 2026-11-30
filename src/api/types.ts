@@ -15,12 +15,35 @@ export type DirEvent = {
 export type Point = { seq: number; at_ms: number }
 export type Timeline = { first: Point; head: Point }
 export type Section = 'people' | 'groups' | 'org' | 'history' | 'cluster' | 'me'
+/** core's Visible (what you may read): attribute names come lowercased; compare case-insensitively. */
 export type Grant = 'all' | 'nothing' | { only: string[] }
+/** core's Writable: never claims more than modify() accepts. Server-kept attributes are already left out. */
+export type Writable = 'nothing' | { only: string[] } | { all_except: string[] }
+/** core's Directory::rights(who, dn), as GET /ui/api/rights?dn= returns it for the signed-in user. */
+export type Rights = {
+  read: Grant
+  write: Writable
+  add: boolean
+  delete: boolean
+  change_own_password: boolean // your own entry; the UI still asks for the current password
+  reset_password: boolean // someone else's, by the access rules (admins or a delegated helpdesk)
+}
+
+/** May this attribute be edited? Case-insensitive; userPassword never, it has its own endpoints. */
+export function canWrite(w: Writable, attr: string): boolean {
+  const a = attr.toLowerCase()
+  if (a === 'userpassword' || w === 'nothing') return false
+  // Lowercase both sides: correct even if a server ever sends mixed-case names.
+  const has = (names: string[]) => names.some((n) => n.toLowerCase() === a)
+  return 'only' in w ? has(w.only) : !has(w.all_except)
+}
 export type Me = {
   dn: string
   attributes: Attrs
   csrf: string
-  can: { admin: boolean; sections: Section[]; write: Grant }
+  can: { admin: boolean; sections: Section[]; write: Writable }
+  /** Server features the UI may offer; absent means no. */
+  features?: { must_change_at_next_login?: boolean }
 }
 /** talaan-raft's Status, as GET /ui/api/cluster returns it for admins. */
 export type ClusterMember = { raft_url: string; ldap_url: string; api_url: string }
@@ -45,6 +68,7 @@ export const PROBLEM = {
   invalidCredentials: 'urn:talaan:problem:invalid-credentials', // 401 from POST /session only
   csrf: 'urn:talaan:problem:csrf', // 403: missing or wrong X-CSRF-Token, or a cross-site request
   wrongCurrent: 'urn:talaan:problem:wrong-current-password', // 403
+  forbidden: 'urn:talaan:problem:forbidden', // 403: the access rules don't allow it (e.g. a reset by a non-admin)
   policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
   // 429 + Retry-After, for throttling AND lockout: core deliberately doesn't reveal which (Carl).
   throttled: 'urn:talaan:problem:throttled',

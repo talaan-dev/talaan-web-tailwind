@@ -1,5 +1,5 @@
 import type { Api } from './http'
-import { ApiError, PROBLEM, type Attrs, type ClusterStatus, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
+import { ApiError, PROBLEM, type Attrs, type ClusterStatus, type DirEvent, type Entry, type Me, type PasswordPolicy, type Rights, type Timeline } from './types'
 
 // A small company whose history exercises the scrubber: joins, a manager move, title changes, leavers.
 const SUFFIX = 'ou=people,dc=example,dc=org'
@@ -128,6 +128,9 @@ const boom = (name: string) => {
 }
 const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120))
 
+const OPERATIONAL = ['entryuuid', 'createtimestamp', 'modifytimestamp', 'creatorsname', 'modifiersname', 'memberof']
+const helpdesk = () => new URLSearchParams(location.search).has('helpdesk')
+
 function whoami(): string {
   // ?as=self previews the self-service experience as Carla.
   return new URLSearchParams(location.search).get('as') === 'self' ? dnOf('carla') : ADMIN
@@ -152,9 +155,11 @@ export const mockApi = {
       dn,
       attributes: e.attributes,
       csrf: 'mock-csrf',
+      // ?mustchange previews a server that supports "choose a new password at the next sign-in".
+      ...(new URLSearchParams(location.search).has('mustchange') ? { features: { must_change_at_next_login: true } } : {}),
       can: admin
-        ? { admin, sections: ['people', 'groups', 'org', 'history', 'cluster', 'me'], write: 'all' }
-        : { admin, sections: ['me', 'org'], write: { only: ['mail', 'telephoneNumber'] } },
+        ? { admin, sections: ['people', 'groups', 'org', 'history', 'cluster', 'me'], write: { all_except: OPERATIONAL } }
+        : { admin, sections: ['me', 'org'], write: { only: ['mail', 'telephonenumber'] } },
     })
   },
   async search(o: { asOf?: number } = {}): Promise<Entry[]> {
@@ -163,6 +168,24 @@ export const mockApi = {
   },
   async groups(o: { asOf?: number } = {}): Promise<Entry[]> {
     return wait(groupsAt(o.asOf ?? LOG.length))
+  },
+  async rights(dn: string): Promise<Rights> {
+    const admin = whoami() === ADMIN
+    const self = dn === whoami()
+    return wait({
+      read: 'all',
+      write: admin ? { all_except: OPERATIONAL } : self ? { only: ['mail', 'telephonenumber'] } : 'nothing',
+      change_own_password: self,
+      add: admin,
+      delete: admin,
+      reset_password: (admin || helpdesk()) && !self, // ?helpdesk=1 previews a delegated helpdesk (self-service + reset)
+    } satisfies Rights)
+  },
+  async reset(body: { dn: string; new: string; must_change?: boolean }): Promise<void> {
+    await wait(null)
+    if (!csrfIssued) throw new ApiError(403, PROBLEM.csrf, 'Your session token is missing. Reload the page and try again.')
+    if (whoami() !== ADMIN && !helpdesk()) throw new ApiError(403, PROBLEM.forbidden, "You don't have permission to reset this password.")
+    if (body.new.length < POLICY.min_length) throw new ApiError(422, PROBLEM.policy, `Use at least ${POLICY.min_length} characters.`)
   },
   async cluster(): Promise<ClusterStatus> {
     // ?cluster=none previews a single server.

@@ -11,7 +11,8 @@
   resets are separate and audited.
 - The scroll lock stays. Talaan injects a per-response CSP style nonce (see below). No `'unsafe-inline'`.
 - With `ui = "tailwind"`, talaan-web runs in an "api only" mode (only `/ui/api` is mounted). That's Carl's call.
-- Franco's core plan: `Directory::rights(client, who, dn) -> {read, write: All|Only[attrs]|Nothing, add, delete}`;
+- Franco's core (talaan-core#11): `Directory::rights(who, dn) -> {read: All|Only|Nothing, write: All{except}|Only|Nothing,
+  add, delete, change_own_password, reset_password}`; `write` never claims more than modify() accepts;
   `Store::first()` + `Directory::timeline()` (compaction moves `first`, so the UI clamps to it);
   `manager` is already equality-indexed, and asOf uses the historical index.
 - UI rules from those answers: operational attributes are never editable; `userPassword` is never
@@ -43,7 +44,7 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 |---|---|---|
 | `POST /ui/api/session` `{username,password}` | log in | sets the cookie; answers `200 {csrf}` (see CSRF token rotation); errors per the table below |
 | `DELETE /ui/api/session` | log out | clears the cookie |
-| `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}` |
+| `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}`; plus `features: {must_change_at_next_login}` when the server supports it |
 | `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
 | `GET /ui/api/history?dn=` | same as /api/v1/history | the per-person timeline |
 | `GET /ui/api/events?after&limit` | same as /api/v1/events | admin History page + scrubber tick marks |
@@ -51,7 +52,8 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 | `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
 | `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; errors per the table below |
 | `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
-| `POST /ui/api/password/reset` `{dn,new}` | admin reset | today's `/ui/password` behaviour |
+| `POST /ui/api/password/reset` `{dn,new,must_change?}` | reset someone's password | allowed by the ACL, not only for admins (a delegated helpdesk can reset): the same rule as `rights().reset_password`. Audited; answers `204`; ends the person's sessions (password stamp). `must_change` is sent only when `/me` advertises `features.must_change_at_next_login` (planned for 0.6.0) |
+| `GET /ui/api/rights?dn=` | what you may do to one entry | core's `Directory::rights(who, dn)`: `{read, write, add, delete, change_own_password, reset_password}`. `read` is `"all"`, `"nothing"` or `{"only": [attrs]}`; `write` is `"nothing"`, `{"only": [attrs]}` or `{"all_except": [attrs]}` and already leaves out server-kept attributes. Names are lowercased. The profile shows **Reset password** only when `reset_password` is true. Runs as the signed-in user, never as admin, and answers the same way for a DN that doesn't exist, so it can't be used to probe which entries exist (Patrick) |
 | `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
 | `GET /ui/api/cluster` | admin cluster status | talaan-raft's `Status` JSON, admins only (checked on the server); a single server answers 404 `urn:talaan:problem:not-clustered`. Strip userinfo (`user:pass@`) from member URLs before sending them, or refuse such URLs in config (Patrick) |
 | `GET /ui/api/search?filter=(\|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))&attrs=cn,description,member,uniqueMember,memberUid` | Groups page | no new endpoint: the same search, all three group kinds core knows |
@@ -87,6 +89,7 @@ things (an expired session and a wrong password must not look alike).
 | No session, expired, or ended by a password change elsewhere | 401 | `urn:talaan:problem:no-session` | "Your session has ended. Sign in again." |
 | Wrong username or password at sign-in | 401 | `urn:talaan:problem:invalid-credentials` | error above the sign-in form; never says which one was wrong |
 | Missing or wrong `X-CSRF-Token`, or a cross-site `Origin` / `Sec-Fetch-Site` | 403 | `urn:talaan:problem:csrf` | refresh the token from `/me` and retry the write once. **Server guarantee: a write refused with this type was not applied** (checked before anything runs) |
+| Not allowed by the access rules (e.g. a reset by a non-admin) | 403 | `urn:talaan:problem:forbidden` | "You don't have permission to do that." |
 | Wrong current password (counts toward lockout) | 403 | `urn:talaan:problem:wrong-current-password` | error on the Current password field |
 | New password fails the server's policy | 422 | `urn:talaan:problem:password-policy` | shows the server's `detail` on New password (the server's rule wins over the checklist) |
 | Throttled **or locked**: core reports both as throttled on purpose, so the answer doesn't reveal lockout state (Carl) | 429 + `Retry-After` | `urn:talaan:problem:throttled` | banner with the wait, button disabled; "If it keeps happening, ask an admin." |
@@ -104,7 +107,9 @@ c. The SPA fallback never serves `index.html` for `/ui/api/*`: unknown API paths
 d. `/ui/api` responses carry `Cache-Control: no-store` and **never** CORS headers (`/me` returns the
    CSRF token in a GET). Test: `Access-Control-Allow-Origin` is absent.
 e. `POST /ui/api/session` goes through the same throttle and lockout path as `/ui/login`.
-f. Reset and unlock are admin-checked in core and audited.
+f. Reset follows the access rules (`rights().reset_password`: admins, or anyone a rule lets write
+   `userPassword` on that entry, e.g. a delegated helpdesk; agreed with Patrick in the #8 review).
+   Unlock stays admin-only. Both are checked in core and audited.
 g. The chart pins the initContainer image by digest (at least tag = appVersion).
 h. The CSP nonce is 128-bit from a CSPRNG; `index.html` is `no-store`.
 

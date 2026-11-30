@@ -16,3 +16,17 @@ describe('password schema', () => {
     expect(check('Bright-river-42', '').success).toBe(false)
   })
 })
+
+import { canWrite } from './types'
+describe('canWrite', () => {
+  it('follows Writable case-insensitively and never allows userPassword', () => {
+    expect(canWrite({ only: ['mail'] }, 'Mail')).toBe(true)
+    expect(canWrite({ only: ['mail'] }, 'title')).toBe(false)
+    expect(canWrite({ all_except: ['entryuuid'] }, 'title')).toBe(true)
+    expect(canWrite({ all_except: ['entryuuid'] }, 'entryUUID')).toBe(false)
+    expect(canWrite({ all_except: [] }, 'userPassword')).toBe(false)
+    expect(canWrite('nothing', 'mail')).toBe(false)
+    expect(canWrite({ only: ['Mail'] }, 'mail')).toBe(true) // server-side case doesn't matter either
+    expect(canWrite({ all_except: ['entryUUID'] }, 'entryuuid')).toBe(false)
+  })
+})

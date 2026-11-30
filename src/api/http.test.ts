@@ -145,6 +145,23 @@ describe('http client against the stub', () => {
     expect((e as unknown as Error).name).toBe('AbortError')
   })
 
+  it('admin reset sends dn + new with the CSRF token; the server policy wins', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    await api.reset({ dn: 'uid=carla,ou=people,dc=example,dc=org', new: 'Temp-password-2026' })
+    const post = stub.seen.find((s) => s.path === '/ui/api/password/reset')!
+    expect(post.headers['x-csrf-token']).toMatch(/^stub-csrf-/)
+    expect(post.body).toEqual({ dn: 'uid=carla,ou=people,dc=example,dc=org', new: 'Temp-password-2026' })
+    expect((await rejects(api.reset({ dn: 'uid=carla,ou=people,dc=example,dc=org', new: 'short' }))).type).toBe(PROBLEM.policy)
+  })
+
+  it('rights are asked per person', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    expect((await api.rights('uid=carla,ou=people,dc=example,dc=org')).reset_password).toBe(true)
+    expect(stub.seen.at(-1)!.path).toBe('/ui/api/rights?dn=uid%3Dcarla%2Cou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg')
+  })
+
   it('not clustered is a typed 404', async () => {
     const api = client()
     await api.login({ username: 'maria', password: 'Old-password-1' })
