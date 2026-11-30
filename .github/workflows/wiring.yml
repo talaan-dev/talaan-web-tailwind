@@ -1,0 +1,66 @@
+name: wiring (throwaway, do not merge)
+# Runs e2e/real against Talaan built from source with Carl's /ui/api branch (talaan-web#8),
+# in ApiOnly mode, because no released image serves /ui/api yet. Builds on GitHub's runners,
+# not locally. Never publishes anything. Delete this branch once 0.6.0 images exist.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  real-against-branch:
+    runs-on: ubuntu-latest
+    env:
+      TALAAN_WEB_SHA: cac599d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build Talaan main with talaan-web#8 in ApiOnly mode
+        run: |
+          cd "$RUNNER_TEMP"
+          git clone -q --depth 1 https://github.com/talaan-dev/talaan t
+          git clone -q https://github.com/talaan-dev/talaan-web tw && git -C tw checkout -q "$TALAAN_WEB_SHA"
+          cd t
+          # talaan pins talaan-web 0.4.x from crates.io; the branch is 0.5.0, so use the path directly.
+          sed -i -E 's#^talaan-web = \{ version = "[^"]+"#talaan-web = { path = "../tw"#' Cargo.toml
+          grep -n '^talaan-web' Cargo.toml
+          python3 - <<'PY'
+          p = 'src/server.rs'; s = open(p).read()
+          a = "secure_cookie: cfg.web.secure_cookie.unwrap_or(cfg.http.tls_cert.is_some()),\n"
+          assert s.count(a) == 1
+          s = s.replace(a, a + "                    ui: talaan_web::UiMode::ApiOnly,\n                    ..Default::default()\n")
+          open(p, 'w').write(s)
+          PY
+          cargo update -q -p talaan-core
+          cargo build -q --bin talaan
+          ./target/debug/talaan --version
+      - name: Start Talaan
+        run: |
+          pw="$(openssl rand -hex 24)"; echo "::add-mask::$pw"
+          printf '%s' "$pw" > "$RUNNER_TEMP/admin-pw" && chmod 600 "$RUNNER_TEMP/admin-pw"
+          mkdir -p "$RUNNER_TEMP/data"
+          TALAAN_ADMIN_PASSWORD="$pw" TALAAN_DATA_DIR="$RUNNER_TEMP/data" \
+            "$RUNNER_TEMP/t/target/debug/talaan" --config e2e/seed/talaan.toml serve > "$RUNNER_TEMP/talaan.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/livez >/dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/talaan.log"; exit 1
+      - name: Seed the demo directory over LDAP
+        run: |
+          sudo apt-get install -y -q ldap-utils >/dev/null
+          node e2e/seed/ldif.mjs > "$RUNNER_TEMP/seed.ldif"
+          ldapmodify -x -H ldap://127.0.0.1:3389 -D cn=admin,dc=example,dc=org \
+            -y "$RUNNER_TEMP/admin-pw" -f "$RUNNER_TEMP/seed.ldif" > /dev/null
+      - name: Probe /ui/api
+        run: curl -s -i http://127.0.0.1:8080/ui/api/me | sed -n '1p;/^content-type/Ip;/^cache-control/Ip;$p'
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: TALAAN_ADMIN_PASSWORD="$(cat "$RUNNER_TEMP/admin-pw")" npm run e2e:real -- --reporter=list
+        env:
+          TALAAN_URL: http://127.0.0.1:8080
+      - name: Talaan log
+        if: always()
+        run: tail -150 "$RUNNER_TEMP/talaan.log"
