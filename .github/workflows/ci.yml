@@ -77,6 +77,7 @@ jobs:
           printf '%s' "$pw" > "$RUNNER_TEMP/admin-pw" && chmod 600 "$RUNNER_TEMP/admin-pw"
           docker run -d --name talaan -p 127.0.0.1:3389:3389 -p 127.0.0.1:8080:8080 \
             -e TALAAN_ADMIN_PASSWORD="$pw" -e TALAAN_CONFIG=/etc/talaan/talaan.toml \
+            --tmpfs /var/lib/talaan:rw,uid=65532,gid=65532,mode=0700 \
             -v "$PWD/e2e/seed/talaan.toml:/etc/talaan/talaan.toml:ro" "$TALAAN_IMAGE"
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/livez >/dev/null && exit 0; sleep 1; done
           docker logs talaan; exit 1
