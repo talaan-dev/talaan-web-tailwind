@@ -28,14 +28,25 @@ export type PasswordPolicy = {
   forbid_uid: boolean
 }
 
+/** Problem `type`s /ui/api uses (docs/API-NEEDS.md). The UI matches on these, never on status alone. */
+export const PROBLEM = {
+  noSession: 'urn:talaan:problem:no-session', // 401: sign in again
+  wrongCurrent: 'urn:talaan:problem:wrong-current-password', // 403
+  policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
+  locked: 'urn:talaan:problem:locked', // 423 + Retry-After
+  throttled: 'urn:talaan:problem:throttled', // 429 + Retry-After
+} as const
+
 /** RFC 9457 problem+json, as /ui/api answers errors. */
 export class ApiError extends Error {
   status: number
+  type: string
   detail: string
   retryAfter?: number
-  constructor(status: number, detail: string, retryAfter?: number) {
+  constructor(status: number, type: string, detail: string, retryAfter?: number) {
     super(detail)
     this.status = status
+    this.type = type
     this.detail = detail
     this.retryAfter = retryAfter
   }

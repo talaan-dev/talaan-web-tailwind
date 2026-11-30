@@ -1,7 +1,7 @@
 import { first, type Entry } from '@/api'
 
-export const NODE_W = 216
-export const NODE_H = 76
+export const NODE_W = 240
+export const NODE_H = 88 // room for a name and a title on two lines each
 const GAP_X = 20
 const GAP_Y = 72
 const ROOT_GAP = 56

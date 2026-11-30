@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). It is versioned independently of Talaan;
-the Talaan Helm chart pins a compatible release.
+the Talaan Helm chart will pin a compatible release (planned for the chart that ships with Talaan 0.6.0).
 
 ## [Unreleased]
 
@@ -14,6 +14,7 @@ the Talaan Helm chart pins a compatible release.
     expand and collapse, and full keyboard navigation (tree semantics).
   - Time scrubber: shows the org as of any change in the log. People who joined later disappear,
     people who have since left are marked, and the URL keeps the point in time (`?asOf=`).
+    Previous and next change buttons step through the log one change at a time.
   - Profile side sheet: details, manager, direct reports, groups and the person's history.
   - People list with a filter, a History page, and a Me page with your team.
   - Change password: current password required, live policy checklist, and clear

@@ -29,9 +29,9 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
   )
   return (
     <div className="space-y-6">
-      <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2.5 text-sm">
+      <dl className="grid grid-cols-1 gap-x-4 text-sm sm:grid-cols-[8rem_1fr] sm:gap-y-2.5 [&>dd]:mb-2.5 sm:[&>dd]:mb-0">
         <dt className="text-muted-foreground">Username</dt><dd className="font-mono">{first(entry, 'uid')}</dd>
-        <dt className="text-muted-foreground">Email</dt><dd className="break-all">{first(entry, 'mail')}</dd>
+        <dt className="text-muted-foreground">Email</dt><dd className="[overflow-wrap:anywhere]">{first(entry, 'mail')}</dd>
         <dt className="text-muted-foreground">Department</dt><dd>{first(entry, 'departmentNumber') || '—'}</dd>
         <dt className="text-muted-foreground">Manager</dt><dd>{manager ? link(manager) : 'No manager'}</dd>
       </dl>

@@ -169,16 +169,16 @@ export function OrgCanvas({
                     onFocus={() => setFocus(n.dn)}
                     onClick={() => onOpen(n.dn)}
                     className={cn(
-                      'absolute top-0 left-0 flex cursor-pointer items-center gap-3 rounded-md border bg-card px-3 shadow-sm outline-none',
+                      'absolute top-0 left-0 flex cursor-pointer items-center gap-3 rounded-md border bg-card px-3 py-2 shadow-sm outline-none',
                       'hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/60',
                       left && 'border-dashed border-muted-foreground/60 bg-muted shadow-none',
                     )}
-                    style={{ width: NODE_W, height: NODE_H }}
+                    style={{ width: NODE_W, minHeight: NODE_H }}
                   >
                     <motion.span layoutId={`avatar-${n.dn}`}><Avatar name={name} /></motion.span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{left ? 'Has since left' : first(n.entry, 'title')}</span>
+                      <span className="block leading-snug font-medium break-words">{name}</span>
+                      <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">{left ? 'Has since left' : first(n.entry, 'title')}</span>
                     </span>
                     {n.reports > 0 && (
                       <button

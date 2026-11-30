@@ -1,4 +1,4 @@
-import { ApiError, type Attrs, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
+import { ApiError, PROBLEM, type Attrs, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
 
 // A small company whose history exercises the scrubber: joins, a manager move, title changes, leavers.
 const SUFFIX = 'ou=people,dc=example,dc=org'
@@ -127,15 +127,15 @@ export const mockApi = {
   },
   async changePassword(body: { current: string; new: string }, csrf: string): Promise<void> {
     await wait(null)
-    if (csrf !== 'mock-csrf') throw new ApiError(403, 'Your session token is missing. Reload the page and try again.')
+    if (csrf !== 'mock-csrf') throw new ApiError(403, 'about:blank', 'Your session token is missing. Reload the page and try again.')
     const now = Date.now()
-    if (lockedUntil > now) throw new ApiError(423, 'Your account is locked.', Math.ceil((lockedUntil - now) / 1000))
-    if (throttledUntil > now) throw new ApiError(429, 'Too many attempts.', Math.ceil((throttledUntil - now) / 1000))
+    if (lockedUntil > now) throw new ApiError(423, PROBLEM.locked, 'Your account is locked.', Math.ceil((lockedUntil - now) / 1000))
+    if (throttledUntil > now) throw new ApiError(429, PROBLEM.throttled, 'Too many attempts.', Math.ceil((throttledUntil - now) / 1000))
     if (body.current !== MOCK_CURRENT) {
       wrong++
       if (wrong >= 5) lockedUntil = now + 15 * 60_000
       else if (wrong >= 3) throttledUntil = now + 2 * 60_000
-      throw new ApiError(401, "That's not your current password.")
+      throw new ApiError(403, PROBLEM.wrongCurrent, "That's not your current password.")
     }
     wrong = 0
   },

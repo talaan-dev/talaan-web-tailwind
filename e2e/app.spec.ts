@@ -63,6 +63,9 @@ test('scrubber: the org re-flows to the past and back', async ({ page }) => {
   await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toHaveCount(0) // joined later
   await expect(page.getByRole('treeitem', { name: /Rose Navarro.*has since left/ })).toBeVisible()
   await expect(page).toHaveURL(/asOf=12/)
+  await page.getByRole('button', { name: 'Previous change' }).click()
+  await expect(page).toHaveURL(/asOf=11/)
+  await expect(page.getByRole('treeitem', { name: /Carla Ramos/ })).toBeVisible()
   await page.getByRole('button', { name: 'Back to now' }).click()
   await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toBeVisible()
 })

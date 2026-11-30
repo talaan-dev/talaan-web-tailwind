@@ -1,7 +1,7 @@
 import { Check, Circle } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { api, ApiError, first, passwordSchema, policyRules } from '@/api'
+import { api, ApiError, first, passwordSchema, policyRules, PROBLEM } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -55,9 +55,11 @@ export function PasswordPage() {
       if (!(err instanceof ApiError)) throw err
       setV((x) => ({ ...x, current: '' }))
       const until = err.retryAfter ? Date.now() + err.retryAfter * 1000 : undefined
-      if (err.status === 401) setErrors({ current: "That's not your current password. Check it and try again." })
-      else if (err.status === 429) setBanner({ text: `Too many attempts. Wait ${wait(err.retryAfter ?? 60)}, then try again.`, until })
-      else if (err.status === 423)
+      if (err.type === PROBLEM.wrongCurrent) setErrors({ current: "That's not your current password. Check it and try again." })
+      else if (err.type === PROBLEM.noSession) setBanner({ text: 'Your session has ended. Sign in again, then change your password.' })
+      else if (err.type === PROBLEM.policy) setErrors({ next: err.detail }) // the server's rule wins over our checklist
+      else if (err.type === PROBLEM.throttled) setBanner({ text: `Too many attempts. Wait ${wait(err.retryAfter ?? 60)}, then try again.`, until })
+      else if (err.type === PROBLEM.locked)
         setBanner({ text: `Your account is locked after too many wrong passwords. Wait ${wait(err.retryAfter ?? 900)}, or ask an admin to unlock it.`, until })
       else setBanner({ text: err.detail })
     } finally {

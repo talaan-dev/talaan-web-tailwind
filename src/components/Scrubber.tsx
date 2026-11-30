@@ -1,4 +1,4 @@
-import { History, RotateCcw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, History, RotateCcw } from 'lucide-react'
 import type { DirEvent, Timeline } from '@/api'
 import { Button } from '@/components/ui/button'
 import { when } from '@/lib/format'
@@ -35,7 +35,10 @@ export function Scrubber({
           </Button>
         )}
       </div>
-      <div className="relative mt-3">
+      <div className="mt-3 flex items-center gap-2">
+      <Button variant="outline" size="icon-sm" aria-label="Previous change" disabled={seq <= first.seq}
+        onClick={() => onChange(Math.max(first.seq, seq - 1))}><ChevronLeft aria-hidden /></Button>
+      <div className="relative flex-1">
         <div aria-hidden className="pointer-events-none absolute inset-x-2 -top-1 h-2">
           {events.map((e) => (
             <span
@@ -60,8 +63,14 @@ export function Scrubber({
           className="mt-1 h-6 w-full cursor-pointer accent-tide"
         />
       </div>
-      <p className="mt-1 truncate text-sm text-muted-foreground" aria-hidden>
-        Change {seq - first.seq + 1} of {span + 1}: {describeAt(seq)}
+      <Button variant="outline" size="icon-sm" aria-label="Next change" disabled={now}
+        onClick={() => onChange(seq + 1 >= head.seq ? null : seq + 1)}><ChevronRight aria-hidden /></Button>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground" aria-hidden>
+        <span className="tabular">Change {seq - first.seq + 1} of {span + 1}</span>: {describeAt(seq)}
+      </p>
+      <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
+        Tip: focus the slider and use ← → to step one change at a time, Home and End to jump to the start or now.
       </p>
     </div>
   )

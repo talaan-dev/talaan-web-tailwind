@@ -27,7 +27,7 @@
 | Users/Groups CRUD, PATCH | `/scim/v2/Users`, `/scim/v2/Groups` | No: Bearer/Basic only |
 | Cluster status | `GET /raft/status` | No: cluster secret, not for browsers |
 | Login, edit, password, unlock | `talaan-web` HTML forms under `/ui/*` | Cookie yes, but HTML, not JSON |
-| Password change with current password | core `password_modify(.., old: Some(..), ..)` exists | Not exposed: `/ui/password` passes `old: None` (admin reset) |
+| Password change with current password | core `password_modify(.., old: Some(..), ..)` exists | talaan-web ≥ 0.4.2: HTML form, current password required; no JSON yet |
 
 The session cookie is `talaan_session; Path=/ui; HttpOnly; SameSite=Strict` (+ `Secure` when
 `secure_cookie`). Because of `Path=/ui`, the browser never sends it to `/api/v1` or `/scim`.
@@ -49,18 +49,29 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 | `GET /ui/api/events?after&limit` | same as /api/v1/events | admin History page + scrubber tick marks |
 | `GET /ui/api/timeline` | scrubber bounds | `{first:{seq,time}, head:{seq,time}}` |
 | `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
-| `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; 401 wrong current, 422 policy, 429 + Retry-After, locked |
+| `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; errors per the table below |
 | `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
 | `POST /ui/api/password/reset` `{dn,new}` | admin reset | today's `/ui/password` behaviour |
 | `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
 | `GET /ui/api/cluster` | admin cluster status | wraps raft status for admins only |
 
-**Core need (Franco):** an "effective rights" query, `rights(who, target_dn) -> {read: [attr], write: [attr]}`,
-so `/me` can say which of your own attributes you may edit. The UI hides controls from it; the
-server still enforces.
+`/me`'s `can.write` comes from `Directory::rights` (see Decided). The UI hides controls from it;
+the server still enforces.
 
-**Index check:** org children are `(manager=<dn>)`; is there an equality index on `manager`
-(and does it work with `asOf`)?
+### Error contract (Patrick's review)
+
+The UI matches on the problem `type`, never on the status alone, because a status can mean two
+things (an expired session and a wrong password must not look alike).
+
+| Situation | Status | `type` | UI does |
+|---|---|---|---|
+| No session, expired, or ended by a password change elsewhere | 401 | `urn:talaan:problem:no-session` | "Your session has ended. Sign in again." |
+| Wrong current password (counts toward lockout) | 403 | `urn:talaan:problem:wrong-current-password` | error on the Current password field |
+| New password fails the server's policy | 422 | `urn:talaan:problem:password-policy` | shows the server's `detail` on New password (the server's rule wins over the checklist) |
+| Account locked | 423 + `Retry-After` | `urn:talaan:problem:locked` | banner with the wait, button disabled |
+| Throttled | 429 + `Retry-After` | `urn:talaan:problem:throttled` | banner with the wait, button disabled |
+
+The live checklist in the form is a convenience only; the 0.6.0 password policy on the server is the check.
 
 ## Security requirements for 0.6.0 (Patrick's review, adopted by Kyle)
 
@@ -102,7 +113,7 @@ Cross-Origin-Resource-Policy: same-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
-**Style nonce: two options, measured in this repo's e2e tests** (Kyle chose A; Carl leans to B).
+**Style nonce: decided A (Kyle). B is kept for reference.** Both were measured in this repo's e2e tests.
 Radix's Dialog/Sheet scroll lock (react-remove-scroll → react-style-singleton) injects a `<style>`
 element at runtime. A hash can't allow it: its content changes with the scrollbar width.
 
