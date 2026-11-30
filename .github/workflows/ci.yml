@@ -56,3 +56,55 @@ jobs:
           test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
           [ "$(stat -c %u "$d/index.html")" = 65532 ]
           docker run --rm --entrypoint /bin/sh ui:test -c '! command -v node && ! command -v npm'
+
+  real-server:
+    # The UI against a real Talaan with the demo seed (e2e/seed). Until Talaan serves /ui/api
+    # (0.6.0) it seeds, probes and skips with a notice, so wiring day is a TALAAN_IMAGE bump.
+    runs-on: ubuntu-latest
+    env:
+      TALAAN_IMAGE: ghcr.io/talaan-dev/talaan:0.5.0 # switch to the 0.6.0 image when it exists
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Start Talaan
+        run: |
+          pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          printf '%s' "$pw" > "$RUNNER_TEMP/admin-pw" && chmod 600 "$RUNNER_TEMP/admin-pw"
+          docker run -d --name talaan -p 127.0.0.1:3389:3389 -p 127.0.0.1:8080:8080 \
+            -e TALAAN_ADMIN_PASSWORD="$pw" -e TALAAN_CONFIG=/etc/talaan/talaan.toml \
+            --tmpfs /var/lib/talaan:rw,uid=65532,gid=65532,mode=0700 \
+            -v "$PWD/e2e/seed/talaan.toml:/etc/talaan/talaan.toml:ro" "$TALAAN_IMAGE"
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/livez >/dev/null && exit 0; sleep 1; done
+          docker logs talaan; exit 1
+      - name: Seed the demo directory over LDAP
+        run: |
+          sudo apt-get install -y -q ldap-utils >/dev/null
+          node e2e/seed/ldif.mjs > "$RUNNER_TEMP/seed.ldif"
+          ldapmodify -x -H ldap://127.0.0.1:3389 -D cn=admin,dc=example,dc=org \
+            -y "$RUNNER_TEMP/admin-pw" -f "$RUNNER_TEMP/seed.ldif" > /dev/null
+      - id: probe
+        name: Does this Talaan serve /ui/api?
+        run: |
+          body="$(curl -s http://127.0.0.1:8080/ui/api/me)"
+          if printf '%s' "$body" | grep -q 'urn:talaan:problem:no-session'; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$TALAAN_IMAGE has no /ui/api yet: the real-server e2e is skipped (seed and probe ran)"
+          fi
+      - if: steps.probe.outputs.ready == 'true'
+        run: npm run build
+      - if: steps.probe.outputs.ready == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.probe.outputs.ready == 'true'
+        run: npm run e2e:real
+        env:
+          API_TARGET: http://127.0.0.1:8080
+      - name: Talaan log
+        if: failure()
+        run: docker logs talaan 2>&1 | tail -200

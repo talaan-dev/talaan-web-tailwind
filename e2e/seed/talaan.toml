@@ -1,0 +1,21 @@
+# Talaan for the real-server e2e: demo suffix, HTTP + LDAP on localhost, the web module on,
+# and the seeded `admins` group allowed to manage the directory. Test use only.
+suffix = "dc=example,dc=org"
+log_format = "text"
+
+[ldap]
+listen = "0.0.0.0:3389"
+
+[http]
+listen = "0.0.0.0:8080"
+
+[modules]
+api = true
+scim = true
+web = true
+
+# Seeded admins (Maria) may manage everything; everyone else keeps Talaan's default rules.
+[[acl]]
+subtree = "dc=example,dc=org"
+who = "group:cn=admins,ou=groups,dc=example,dc=org"
+allow = ["read", "write", "add", "delete"]
