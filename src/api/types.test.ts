@@ -26,5 +26,7 @@ describe('canWrite', () => {
     expect(canWrite({ all_except: ['entryuuid'] }, 'entryUUID')).toBe(false)
     expect(canWrite({ all_except: [] }, 'userPassword')).toBe(false)
     expect(canWrite('nothing', 'mail')).toBe(false)
+    expect(canWrite({ only: ['Mail'] }, 'mail')).toBe(true) // server-side case doesn't matter either
+    expect(canWrite({ all_except: ['entryUUID'] }, 'entryuuid')).toBe(false)
   })
 })

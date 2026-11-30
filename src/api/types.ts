@@ -33,7 +33,9 @@ export type Rights = {
 export function canWrite(w: Writable, attr: string): boolean {
   const a = attr.toLowerCase()
   if (a === 'userpassword' || w === 'nothing') return false
-  return 'only' in w ? w.only.includes(a) : !w.all_except.includes(a)
+  // Lowercase both sides: correct even if a server ever sends mixed-case names.
+  const has = (names: string[]) => names.some((n) => n.toLowerCase() === a)
+  return 'only' in w ? has(w.only) : !has(w.all_except)
 }
 export type Me = {
   dn: string
