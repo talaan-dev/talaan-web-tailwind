@@ -159,6 +159,7 @@ test('mixed-case manager and member values still link up (DNs compare case-insen
   await page.goto('/ui/groups')
   await page.getByRole('button', { name: /^on-call/ }).click()
   await expect(page.getByRole('button', { name: /Mark Villanueva/ })).toBeVisible() // memberUid 'Mark'
+})
 
 test('sign in returns only to a safe path, and sign out goes to sign-in', async ({ page }) => {
   await page.goto('/ui/login?next=' + encodeURIComponent('//evil.example/x'))

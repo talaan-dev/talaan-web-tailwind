@@ -112,6 +112,23 @@ describe('http client against the stub', () => {
     expect([e.status, e.type]).toEqual([502, 'about:blank'])
   })
 
+  it('sign out with a stale token refreshes it once and really ends the session', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    stub.rotateCsrf() // e.g. the password was changed in another tab
+    await api.logout()
+    expect(stub.seen.filter((s) => s.method === 'DELETE')).toHaveLength(2)
+    expect((await rejects(api.me())).type).toBe(PROBLEM.noSession) // the server agrees: signed out
+  })
+
+  it('a failed sign out throws, so the UI does not pretend', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    stub.failNextWith(503)
+    expect((await rejects(api.logout())).status).toBe(503)
+    await api.me() // still signed in, and the client still works
+  })
+
   it('never retries a failed POST', async () => {
     const api = client()
     await api.login({ username: 'maria', password: 'Old-password-1' })

@@ -2,7 +2,8 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { Boxes, History, KeyRound, LogOut, Monitor, Moon, Network, Search, Server, Sun, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, first, type Section } from '@/api'
+import { api, ApiError, first, type Section } from '@/api'
+import { useToast } from '@/lib/toast'
 import { Avatar } from '@/components/Avatar'
 import { ProfileSheet } from '@/components/ProfileSheet'
 import { Button } from '@/components/ui/button'
@@ -28,9 +29,16 @@ export function AppShell() {
   const { pref, cycle } = useTheme()
   const [palette, setPalette] = useState(false)
   const queries = useQueryClient()
+  const toast = useToast()
   const signOut = async () => {
     // The cookie is stateless on the server: this ends the session in this browser only.
-    await api.logout().catch(() => {})
+    try {
+      await api.logout()
+    } catch (e) {
+      // Still signed in: say so instead of pretending.
+      toast(`Couldn't sign out: ${e instanceof ApiError ? e.detail : 'the server could not be reached'}. Try again.`)
+      return
+    }
     queries.clear()
     navigate({ to: '/login' })
   }

@@ -103,12 +103,16 @@ export function createHttpApi(opts: Opts = {}) {
       csrf = null
       await afterCookieReissue(await call<unknown>('POST /ui/api/session', { body }))
     },
+    /** A write like any other: a stale token (password changed in another tab) gets one refresh and
+     *  retry. The token is forgotten only once the session is really gone; on failure it throws, so
+     *  the UI never shows "signed out" while the cookie still works (Carl). */
     async logout(): Promise<void> {
       try {
-        await call<void>('DELETE /ui/api/session')
-      } finally {
-        csrf = null
+        await write<void>('DELETE /ui/api/session', {})
+      } catch (e) {
+        if (!(e instanceof ApiError && e.type === PROBLEM.noSession)) throw e // no session: already signed out
       }
+      csrf = null
     },
     async me(signal?: AbortSignal): Promise<Me> {
       const me = await call<Me>('GET /ui/api/me', { signal })
