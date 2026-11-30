@@ -1,3 +1,4 @@
+import type { Api } from './http'
 import { ApiError, PROBLEM, type Attrs, type ClusterStatus, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
 
 // A small company whose history exercises the scrubber: joins, a manager move, title changes, leavers.
@@ -110,6 +111,7 @@ const POLICY: PasswordPolicy = { min_length: 12, require_classes: 3, forbid_uid:
 const MOCK_CURRENT = 'Old-password-1'
 
 // Server-side counters the mock keeps, like Talaan's throttle and lockout.
+let csrfIssued = false
 let wrong = 0
 let throttledUntil = 0
 let lockedUntil = 0
@@ -118,6 +120,7 @@ export function resetMock() {
   wrong = throttledUntil = lockedUntil = 0
 }
 
+// Signals are accepted for interface parity with the HTTP client; the mock answers too fast to need them.
 const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120))
 
 function whoami(): string {
@@ -126,7 +129,17 @@ function whoami(): string {
 }
 
 export const mockApi = {
+  async login(body: { username: string; password: string }): Promise<void> {
+    await wait(null)
+    if (!['maria', 'carla'].includes(body.username) || body.password !== MOCK_CURRENT)
+      throw new ApiError(401, PROBLEM.invalidCredentials, 'That username and password don\'t match.')
+  },
+  async logout(): Promise<void> {
+    csrfIssued = false
+    await wait(null)
+  },
   async me(): Promise<Me> {
+    csrfIssued = true
     const dn = whoami()
     const admin = dn === ADMIN
     const e = stateAt(LOG.length).find((x) => x.dn === dn)!
@@ -164,11 +177,12 @@ export const mockApi = {
   async passwordPolicy(): Promise<PasswordPolicy> {
     return wait(POLICY)
   },
-  async changePassword(body: { current: string; new: string }, csrf: string): Promise<void> {
+  async changePassword(body: { current: string; new: string }): Promise<void> {
     await wait(null)
-    if (csrf !== 'mock-csrf') throw new ApiError(403, 'about:blank', 'Your session token is missing. Reload the page and try again.')
+    if (!csrfIssued) throw new ApiError(403, PROBLEM.csrf, 'Your session token is missing. Reload the page and try again.')
     const now = Date.now()
-    if (lockedUntil > now) throw new ApiError(423, PROBLEM.locked, 'Your account is locked.', Math.ceil((lockedUntil - now) / 1000))
+    // Lockout looks exactly like throttling from outside, as in core.
+    if (lockedUntil > now) throw new ApiError(429, PROBLEM.throttled, 'Too many attempts.', Math.ceil((lockedUntil - now) / 1000))
     if (throttledUntil > now) throw new ApiError(429, PROBLEM.throttled, 'Too many attempts.', Math.ceil((throttledUntil - now) / 1000))
     if (body.current !== MOCK_CURRENT) {
       wrong++
@@ -178,4 +192,4 @@ export const mockApi = {
     }
     wrong = 0
   },
-}
+} satisfies Api

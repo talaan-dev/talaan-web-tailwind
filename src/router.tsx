@@ -1,16 +1,17 @@
-import { createRootRoute, createRoute, createRouter, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { AppShell } from '@/components/AppShell'
 import { ClusterPage } from '@/pages/Cluster'
 import { GroupsPage } from '@/pages/Groups'
 import { HistoryPage } from '@/pages/History'
+import { LoginPage } from '@/pages/Login'
 import { MePage } from '@/pages/Me'
 import { OrgPage } from '@/pages/Org'
 import { PasswordPage } from '@/pages/Password'
 import { PeoplePage } from '@/pages/People'
 
 const root = createRootRoute({
-  component: AppShell,
+  component: Outlet,
   notFoundComponent: () => (
     <div className="p-6">
       <h1 className="text-2xl font-semibold">Nothing here</h1>
@@ -18,10 +19,12 @@ const root = createRootRoute({
     </div>
   ),
 })
-const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component })
+// The login page sits outside the shell: the shell asks for /me, which would bounce back to login.
+const shell = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell })
+const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => shell, path, component })
 
 const org = createRoute({
-  getParentRoute: () => root,
+  getParentRoute: () => shell,
   path: '/org',
   validateSearch: z.object({ asOf: z.number().int().positive().optional() }),
   component: function OrgRoute() {
@@ -32,7 +35,9 @@ const org = createRoute({
 })
 
 const routeTree = root.addChildren([
-  createRoute({ getParentRoute: () => root, path: '/', beforeLoad: () => { throw redirect({ to: '/org' }) } }),
+  createRoute({ getParentRoute: () => root, path: '/login', component: LoginPage }),
+  shell.addChildren([
+  createRoute({ getParentRoute: () => shell, path: '/', beforeLoad: () => { throw redirect({ to: '/org' }) } }),
   org,
   page('/people', PeoplePage),
   page('/groups', GroupsPage),
@@ -40,6 +45,7 @@ const routeTree = root.addChildren([
   page('/cluster', ClusterPage),
   page('/me', MePage),
   page('/me/password', PasswordPage),
+  ]),
 ])
 
 export const router = createRouter({ routeTree, basepath: '/ui' })

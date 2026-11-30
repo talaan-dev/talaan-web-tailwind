@@ -23,18 +23,30 @@ Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), Motion, TanStack Qu
 npm ci
 npm run dev     # http://localhost:5173/ui/
 npm test        # unit tests
-npm run build   # static files in dist/
+npm run build   # production static files in dist/ (talks to Talaan's /ui/api)
 npx playwright install chromium
-npm run e2e     # end-to-end + accessibility, against dist/ with the production headers
+# end-to-end + accessibility, on the mock, with the production headers
+npm run build:mock && npm run e2e
 ```
 
-The prototype signs you in as an admin. Add `?as=self` to the first URL to see what an ordinary
-user sees. On the Change password screen, the mock's current password is `Old-password-1`.
+`npm run dev` and `build:mock` use mock data. On the mock you start signed in as an admin;
+add `?as=self` to the first URL to see what an ordinary user sees. On the Change password
+screen, the mock's current password is `Old-password-1`.
+
+To develop against a running Talaan instead:
+
+```sh
+TALAAN_URL=http://127.0.0.1:8080 VITE_API=http npm run dev
+```
+
+Vite then forwards `/ui/api` to `TALAAN_URL` (default `http://127.0.0.1:8080`) and presents
+that server's own `Origin`, so Talaan's same-origin check accepts the writes. This is for
+development only; in production Talaan serves the built files itself.
 
 ## Security (design rules; checked by the e2e test server)
 
-- Same origin only. The session is Talaan's cookie: HttpOnly, SameSite=Strict, and Secure over HTTPS; every write
-  sends a CSRF token. Only UI preferences go in localStorage.
+- Same origin only. The session is Talaan's cookie: HttpOnly, SameSite=Strict, and Secure over
+  HTTPS; every write sends a CSRF token. Only UI preferences go in localStorage.
 - Strict CSP: no inline scripts or styles, no eval, fonts and assets self-hosted.
 - The UI reads permissions from the server and hides what you can't do; the server still decides.
 

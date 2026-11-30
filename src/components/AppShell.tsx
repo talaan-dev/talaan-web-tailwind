@@ -1,7 +1,9 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Boxes, History, KeyRound, Monitor, Moon, Network, Search, Server, Sun, User, Users } from 'lucide-react'
+import { Boxes, History, KeyRound, LogOut, Monitor, Moon, Network, Search, Server, Sun, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { first, type Section } from '@/api'
+import { useQueryClient } from '@tanstack/react-query'
+import { api, ApiError, first, type Section } from '@/api'
+import { useToast } from '@/lib/toast'
 import { Avatar } from '@/components/Avatar'
 import { ProfileSheet } from '@/components/ProfileSheet'
 import { Button } from '@/components/ui/button'
@@ -26,6 +28,20 @@ export function AppShell() {
   const navigate = useNavigate()
   const { pref, cycle } = useTheme()
   const [palette, setPalette] = useState(false)
+  const queries = useQueryClient()
+  const toast = useToast()
+  const signOut = async () => {
+    // The cookie is stateless on the server: this ends the session in this browser only.
+    try {
+      await api.logout()
+    } catch (e) {
+      // Still signed in: say so instead of pretending.
+      toast(`Couldn't sign out: ${e instanceof ApiError ? e.detail : 'the server could not be reached'}. Try again.`)
+      return
+    }
+    queries.clear()
+    navigate({ to: '/login' })
+  }
   const nav = NAV.filter((n) => me?.can.sections.includes(n.section))
   const ThemeIcon = pref === 'dark' ? Moon : pref === 'light' ? Sun : Monitor
 
@@ -81,6 +97,9 @@ export function AppShell() {
             <Button variant="ghost" size="icon" onClick={cycle} aria-label={`Theme: ${pref}. Change theme`}>
               <ThemeIcon aria-hidden />
             </Button>
+            <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out">
+              <LogOut aria-hidden />
+            </Button>
             {me && (
               <Link to="/me" className="flex items-center gap-2 rounded-md p-1 hover:bg-accent" aria-label={`Signed in as ${first(me, 'cn')}`}>
                 <Avatar name={first(me, 'cn')} className="size-8" />
@@ -113,6 +132,7 @@ export function AppShell() {
             ))}
             <CommandItem onSelect={run(() => navigate({ to: '/me/password' }))}><KeyRound aria-hidden /> Change password</CommandItem>
             <CommandItem onSelect={run(cycle)}><ThemeIcon aria-hidden /> Change theme</CommandItem>
+            <CommandItem onSelect={run(signOut)}><LogOut aria-hidden /> Sign out</CommandItem>
           </CommandGroup>
         </CommandList>
         </Command>

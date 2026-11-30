@@ -17,7 +17,14 @@ const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?
 if (nonce && nonce !== '__CSP_NONCE__') setNonce(nonce)
 applyTheme(readPref()) // before first paint, without an inline script
 
-const queries = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
+import { ApiError } from '@/api'
+// Queries (GETs) retry once on network or 5xx errors; a 4xx won't change by asking again. Mutations never retry.
+const queries = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: (n, err) => n < 1 && !(err instanceof ApiError && err.status < 500) },
+    mutations: { retry: false },
+  },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -42,10 +42,12 @@ export type PasswordPolicy = {
 /** Problem `type`s /ui/api uses (docs/API-NEEDS.md). The UI matches on these, never on status alone. */
 export const PROBLEM = {
   noSession: 'urn:talaan:problem:no-session', // 401: sign in again
+  invalidCredentials: 'urn:talaan:problem:invalid-credentials', // 401 from POST /session only
+  csrf: 'urn:talaan:problem:csrf', // 403: missing or wrong X-CSRF-Token, or a cross-site request
   wrongCurrent: 'urn:talaan:problem:wrong-current-password', // 403
   policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
-  locked: 'urn:talaan:problem:locked', // 423 + Retry-After
-  throttled: 'urn:talaan:problem:throttled', // 429 + Retry-After
+  // 429 + Retry-After, for throttling AND lockout: core deliberately doesn't reveal which (Carl).
+  throttled: 'urn:talaan:problem:throttled',
   notClustered: 'urn:talaan:problem:not-clustered', // 404 on /cluster: a single server
 } as const
 

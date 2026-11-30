@@ -24,6 +24,7 @@ const screens = [
   { name: 'history', path: '/ui/history', ready: 'Every change to the directory' },
   { name: 'groups', path: '/ui/groups', ready: 'Pick a group to see its members' },
   { name: 'cluster', path: '/ui/cluster', ready: '(answered this page)' },
+  { name: 'login', path: '/ui/login', ready: 'Username' },
 ]
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -158,4 +159,22 @@ test('mixed-case manager and member values still link up (DNs compare case-insen
   await page.goto('/ui/groups')
   await page.getByRole('button', { name: /^on-call/ }).click()
   await expect(page.getByRole('button', { name: /Mark Villanueva/ })).toBeVisible() // memberUid 'Mark'
+})
+
+test('sign in returns only to a safe path, and sign out goes to sign-in', async ({ page }) => {
+  await page.goto('/ui/login?next=' + encodeURIComponent('//evil.example/x'))
+  await page.getByLabel('Username').fill('maria')
+  await page.getByLabel('Password').fill('wrong')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('alert')).toContainText("don't match")
+  await page.getByLabel('Password').fill('Old-password-1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/ui\/org$/) // the unsafe next fell back to /ui/
+  await page.goto('/ui/login?next=' + encodeURIComponent('/ui/people'))
+  await page.getByLabel('Username').fill('maria')
+  await page.getByLabel('Password').fill('Old-password-1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/ui\/people$/)
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/ui\/login$/)
 })
