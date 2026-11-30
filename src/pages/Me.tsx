@@ -4,6 +4,7 @@ import { first } from '@/api'
 import { Avatar } from '@/components/Avatar'
 import { PersonDetails } from '@/components/ProfileSheet'
 import { Button } from '@/components/ui/button'
+import { sameDn } from '@/lib/dn'
 import { useProfile } from '@/lib/profile'
 import { useMe, usePeople } from '@/lib/queries'
 
@@ -11,10 +12,10 @@ export function MePage() {
   const me = useMe().data
   const people = usePeople().data ?? []
   const { open } = useProfile()
-  const entry = people.find((p) => p.dn === me?.dn)
+  const entry = people.find((p) => sameDn(p.dn, me?.dn))
   if (!me || !entry) return <p className="p-6 text-muted-foreground">Loading your profile…</p>
   const manager = first(entry, 'manager')
-  const team = manager ? people.filter((p) => first(p, 'manager') === manager && p.dn !== me.dn) : []
+  const team = manager ? people.filter((p) => sameDn(first(p, 'manager'), manager) && !sameDn(p.dn, me.dn)) : []
   return (
     <div className="mx-auto w-full max-w-3xl p-4 md:p-6">
       <div className="mb-6 flex flex-wrap items-center gap-4">

@@ -1,17 +1,10 @@
 import { useState } from 'react'
-import { first, type Entry } from '@/api'
+import { first } from '@/api'
+import { memberDns, normDn } from '@/lib/dn'
 import { Avatar } from '@/components/Avatar'
 import { useProfile } from '@/lib/profile'
 import { useGroups, usePeople } from '@/lib/queries'
 import { cn } from '@/lib/utils'
-
-/** Member DNs of any group kind: groupOfNames (member), groupOfUniqueNames (uniqueMember), posixGroup (memberUid). */
-function memberDns(g: Entry, people: Entry[]): string[] {
-  const a = g.attributes
-  const byUid = (uid: string) => people.find((p) => first(p, 'uid') === uid)?.dn ?? `uid=${uid}`
-  // uniqueMember may carry an optional "#'bits'" suffix (RFC 4519); strip it.
-  return [...new Set([...(a.member ?? []), ...(a.uniqueMember ?? []).map((d) => d.replace(/#'[01]*'B$/, '')), ...(a.memberUid ?? []).map(byUid)])]
-}
 
 export function GroupsPage() {
   const groups = [...(useGroups().data ?? [])].sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
@@ -19,7 +12,8 @@ export function GroupsPage() {
   const { open } = useProfile()
   const [picked, setPicked] = useState<string | null>(null)
   const group = groups.find((g) => g.dn === picked) ?? groups[0]
-  const name = (dn: string) => first(people.find((p) => p.dn === dn), 'cn') || dn
+  const byDn = new Map(people.map((p) => [normDn(p.dn), p]))
+  const name = (dn: string) => first(byDn.get(dn), 'cn') || dn
   const members = (group ? memberDns(group, people) : []).sort((a, b) => name(a).localeCompare(name(b)))
 
   return (
@@ -62,10 +56,10 @@ export function GroupsPage() {
               </p>
               <ul className="grid gap-1 sm:grid-cols-2">
                 {members.map((dn) => {
-                  const p = people.find((x) => x.dn === dn)
+                  const p = byDn.get(dn)
                   return (
                     <li key={dn}>
-                      <button type="button" onClick={() => open(dn)} className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-accent">
+                      <button type="button" onClick={() => open(p?.dn ?? dn)} className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-accent">
                         <Avatar name={name(dn)} className="size-8" />
                         <span className="min-w-0">
                           <span className="block font-medium">{name(dn)}</span>

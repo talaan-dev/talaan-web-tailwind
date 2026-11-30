@@ -149,3 +149,13 @@ test('cluster: leader, voters, and the single-server state', async ({ page }) =>
   await page.goto('/ui/cluster?cluster=none')
   await expect(page.getByText('This server runs on its own.')).toBeVisible()
 })
+
+test('mixed-case manager and member values still link up (DNs compare case-insensitively)', async ({ page }) => {
+  await page.goto('/ui/people')
+  await expect(page.getByRole('row', { name: /Kai Lim.*Paolo Garcia/ })).toBeVisible() // manager written 'UID=Paolo, OU=People, …'
+  await page.getByRole('button', { name: /Paolo Garcia/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Paolo Garcia' }).getByRole('button', { name: 'Kai Lim' })).toBeVisible()
+  await page.goto('/ui/groups')
+  await page.getByRole('button', { name: /^on-call/ }).click()
+  await expect(page.getByRole('button', { name: /Mark Villanueva/ })).toBeVisible() // memberUid 'Mark'
+})

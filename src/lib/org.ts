@@ -1,4 +1,5 @@
 import { first, type Entry } from '@/api'
+import { normDn } from './dn'
 
 export const NODE_W = 240
 export const NODE_H = 88 // room for a name and a title on two lines each
@@ -25,10 +26,10 @@ const byName = (a: TreeNode, b: TreeNode) => first(a.entry, 'cn').localeCompare(
 
 /** Manager → reports forest. Roots: no manager in the set. Cycles can't hang it: anyone not reached becomes a root. */
 export function buildForest(entries: Entry[]): TreeNode[] {
-  const nodes = new Map(entries.map((e) => [e.dn.toLowerCase(), { entry: e, children: [] as TreeNode[] }]))
+  const nodes = new Map(entries.map((e) => [normDn(e.dn), { entry: e, children: [] as TreeNode[] }]))
   const roots: TreeNode[] = []
   for (const n of nodes.values()) {
-    const parent = nodes.get(first(n.entry, 'manager').toLowerCase())
+    const parent = nodes.get(normDn(first(n.entry, 'manager')))
     if (parent && parent !== n) parent.children.push(n)
     else roots.push(n)
   }

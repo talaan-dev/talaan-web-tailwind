@@ -14,7 +14,8 @@ const person = (uid: string, p: P): Attrs => ({
   mail: [`${uid}@example.org`],
   departmentNumber: [p.dept],
   memberOf: (p.groups ?? []).map((g) => `cn=${g},ou=groups,dc=example,dc=org`),
-  ...(p.manager ? { manager: [dnOf(p.manager)] } : {}),
+  // kai's manager is written as an admin might type it: mixed case, spaces after commas.
+  ...(p.manager ? { manager: [uid === 'kai' ? 'UID=Paolo, OU=People, DC=example, DC=org' : dnOf(p.manager)] } : {}),
 })
 
 type Step = [string, 'add', string, P] | [string, 'mod', string, Partial<P>] | [string, 'del', string]
@@ -93,7 +94,7 @@ export function groupsAt(seq: number): Entry[] {
     const cn = dn.split(',')[0].split('=')[1]
     const info = { cn: [cn], description: [GROUP_INFO[cn] ?? ''] }
     return cn === 'on-call'
-      ? { dn, attributes: { objectClass: ['posixGroup'], ...info, memberUid: member.map((d) => d.split(',')[0].split('=')[1]) } }
+      ? { dn, attributes: { objectClass: ['posixGroup'], ...info, memberUid: member.map((d) => { const u = d.split(',')[0].split('=')[1]; return u[0].toUpperCase() + u.slice(1) }) } }
       : { dn, attributes: { objectClass: ['groupOfNames'], ...info, member } }
   })
 }

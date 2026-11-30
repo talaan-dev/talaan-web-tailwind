@@ -1,9 +1,10 @@
 import { first, type DirEvent, type Entry } from '@/api'
+import { normDn } from './dn'
 import { rdnValue } from './format'
 
 export function namesOf(events: DirEvent[]) {
   const m = new Map<string, string>()
-  for (const e of events) if (e.entry) m.set(e.dn, first(e.entry, 'cn'))
+  for (const e of events) if (e.entry) m.set(normDn(e.dn), first(e.entry, 'cn'))
   return m
 }
 
@@ -15,7 +16,7 @@ function before(e: DirEvent, all: DirEvent[]): Entry | null {
 
 /** One plain sentence per change: "Carla Ramos now reports to Paolo Garcia". */
 export function describe(e: DirEvent, all: DirEvent[], names: Map<string, string>): string {
-  const name = (dn: string) => names.get(dn) ?? rdnValue(dn)
+  const name = (dn: string) => names.get(normDn(dn)) ?? rdnValue(dn)
   switch (e.kind) {
     case 'added': {
       const t = first(e.entry ?? undefined, 'title')
