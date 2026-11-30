@@ -28,6 +28,11 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   - Command palette (Ctrl K / ⌘K) for people and actions.
   - Light and dark themes (follows the system by default) and reduced-motion support.
 - Mock API shaped like Talaan's JSON (`docs/API-NEEDS.md`).
+- API client for Talaan's `/ui/api`: same-origin credentials, the CSRF token on every write,
+  problem+json errors typed by `type`, no retries on writes (reads retry once on network or 5xx),
+  requests cancelled when you leave a page, and a sign-in redirect that only returns to paths
+  under `/ui/`. A contract test keeps the client and `docs/API-NEEDS.md` in step.
+- Sign-in page and sign out. Signing out ends the session in this browser.
 - Tests: unit (Vitest) and end-to-end (Playwright) with axe accessibility checks and a strict-CSP
   test server.
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.

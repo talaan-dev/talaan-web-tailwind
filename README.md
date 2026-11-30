@@ -23,12 +23,13 @@ Vite, React, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), Motion, TanStack Qu
 npm ci
 npm run dev     # http://localhost:5173/ui/
 npm test        # unit tests
-npm run build   # static files in dist/
+npm run build   # production static files in dist/ (talks to Talaan's /ui/api)
 npx playwright install chromium
-npm run e2e     # end-to-end + accessibility, against dist/ with the production headers
+npm run build:mock && npm run e2e   # end-to-end + accessibility on the mock, with the production headers
 ```
 
-The prototype signs you in as an admin. Add `?as=self` to the first URL to see what an ordinary
+`npm run dev` and `build:mock` use mock data (`VITE_API=http npm run dev` talks to a real server
+through Vite instead). On the mock you start signed in as an admin. Add `?as=self` to the first URL to see what an ordinary
 user sees. On the Change password screen, the mock's current password is `Old-password-1`.
 
 ## Security (design rules; checked by the e2e test server)

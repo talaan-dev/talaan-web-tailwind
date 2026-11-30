@@ -1,0 +1,124 @@
+import { ApiError, PROBLEM, type ClusterStatus, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
+
+/** Every /ui/api call the client makes. contract.test.ts checks these against docs/API-NEEDS.md. */
+export const ENDPOINTS = [
+  'POST /ui/api/session',
+  'DELETE /ui/api/session',
+  'GET /ui/api/me',
+  'GET /ui/api/search',
+  'GET /ui/api/history',
+  'GET /ui/api/events',
+  'GET /ui/api/timeline',
+  'GET /ui/api/password/policy',
+  'POST /ui/api/password',
+  'GET /ui/api/cluster',
+] as const
+type Endpoint = (typeof ENDPOINTS)[number]
+
+const PEOPLE = '(objectClass=person)'
+const GROUPS = '(|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))'
+
+/** Post-login destination: talaan-web's safe_next rule (a path under /ui/, no "/ui//", no backslash),
+ *  plus a same-origin check on the parsed URL. Callers navigate with the router, never location.href. */
+export function safeNext(raw: string | null | undefined, origin = location.origin): string {
+  const fallback = '/ui/'
+  if (!raw || !raw.startsWith('/ui/') || raw.startsWith('/ui//') || raw.includes('\\')) return fallback
+  try {
+    const u = new URL(raw, origin)
+    if (u.origin !== origin || !u.pathname.startsWith('/ui/') || u.pathname.startsWith('/ui/api/') || u.pathname === '/ui/login')
+      return fallback
+    return u.pathname + u.search
+  } catch {
+    return fallback
+  }
+}
+
+type Opts = {
+  base?: string // tests point this at the stub server; the app uses same-origin relative URLs
+  fetch?: typeof fetch
+  onNoSession?: (next: string) => void
+}
+
+export function createHttpApi(opts: Opts = {}) {
+  const base = opts.base ?? ''
+  const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
+  const onNoSession =
+    opts.onNoSession ?? ((next: string) => location.pathname !== '/ui/login' && location.assign(`/ui/login?next=${encodeURIComponent(next)}`))
+  let csrf: string | null = null // memory only: never stored
+
+  // No retries in here: a POST that failed may still have happened. Queries retry in the QueryClient, GETs only.
+  async function call<T>(ep: Endpoint, o: { query?: Record<string, string | number | undefined>; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+    const [method, path] = ep.split(' ') as [string, string]
+    const qs = new URLSearchParams()
+    for (const [k, v] of Object.entries(o.query ?? {})) if (v !== undefined) qs.set(k, String(v))
+    const headers: Record<string, string> = { accept: 'application/json' }
+    if (o.body !== undefined) headers['content-type'] = 'application/json'
+    if (method !== 'GET' && csrf) headers['x-csrf-token'] = csrf
+    const res = await doFetch(`${base}${path}${qs.size ? `?${qs}` : ''}`, {
+      method,
+      headers,
+      credentials: 'same-origin',
+      body: o.body === undefined ? undefined : JSON.stringify(o.body),
+      signal: o.signal,
+      cache: 'no-store',
+    })
+    if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T
+    const err = await problem(res)
+    if (err.type === PROBLEM.noSession) {
+      csrf = null
+      onNoSession(typeof location === 'undefined' ? '/ui/' : safeNext(location.pathname + location.search))
+    }
+    throw err
+  }
+
+  const search = (filter: string, asOf?: number, signal?: AbortSignal) =>
+    call<Entry[]>('GET /ui/api/search', { query: { filter, asOf }, signal })
+
+  return {
+    async login(body: { username: string; password: string }): Promise<void> {
+      await call<void>('POST /ui/api/session', { body })
+    },
+    async logout(): Promise<void> {
+      try {
+        await call<void>('DELETE /ui/api/session')
+      } finally {
+        csrf = null
+      }
+    },
+    async me(signal?: AbortSignal): Promise<Me> {
+      const me = await call<Me>('GET /ui/api/me', { signal })
+      csrf = me.csrf
+      return me
+    },
+    search: (o: { asOf?: number } = {}, signal?: AbortSignal) => search(PEOPLE, o.asOf, signal),
+    groups: (o: { asOf?: number } = {}, signal?: AbortSignal) => search(GROUPS, o.asOf, signal),
+    history: (dn: string, signal?: AbortSignal) => call<DirEvent[]>('GET /ui/api/history', { query: { dn }, signal }),
+    async events(signal?: AbortSignal): Promise<DirEvent[]> {
+      // shortcut: one page of 1000; page with `after` once directories have longer logs.
+      const asc = await call<DirEvent[]>('GET /ui/api/events', { query: { after: 0, limit: 1000 }, signal })
+      return asc.reverse()
+    },
+    timeline: (signal?: AbortSignal) => call<Timeline>('GET /ui/api/timeline', { signal }),
+    passwordPolicy: (signal?: AbortSignal) => call<PasswordPolicy>('GET /ui/api/password/policy', { signal }),
+    changePassword: (body: { current: string; new: string }, signal?: AbortSignal) =>
+      call<void>('POST /ui/api/password', { body, signal }),
+    cluster: (signal?: AbortSignal) => call<ClusterStatus>('GET /ui/api/cluster', { signal }),
+  }
+}
+
+async function problem(res: Response): Promise<ApiError> {
+  const ra = Number(res.headers.get('retry-after'))
+  const retryAfter = Number.isFinite(ra) && ra > 0 ? ra : undefined
+  if ((res.headers.get('content-type') ?? '').includes('json')) {
+    try {
+      const p = (await res.json()) as { type?: unknown; detail?: unknown; title?: unknown }
+      const detail = typeof p.detail === 'string' ? p.detail : typeof p.title === 'string' ? p.title : res.statusText
+      return new ApiError(res.status, typeof p.type === 'string' ? p.type : 'about:blank', detail, retryAfter)
+    } catch {
+      /* fall through: a broken body is just an unknown error */
+    }
+  }
+  return new ApiError(res.status, 'about:blank', `The server answered ${res.status}. Try again in a moment.`, retryAfter)
+}
+
+export type Api = ReturnType<typeof createHttpApi>

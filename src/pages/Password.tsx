@@ -1,7 +1,7 @@
 import { Check, Circle } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { api, ApiError, first, passwordSchema, policyRules, PROBLEM } from '@/api'
+import { api, ApiError, first, passwordSchema, policyRules, PROBLEM, usingMock } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,13 +16,19 @@ const wait = (s: number) => (s >= 90 ? `${Math.ceil(s / 60)} minutes` : s > 60 ?
 
 export function PasswordPage() {
   const me = useMe().data
-  const policy = useQuery({ queryKey: ['password-policy'], queryFn: api.passwordPolicy }).data
+  const policy = useQuery({ queryKey: ['password-policy'], queryFn: ({ signal }) => api.passwordPolicy(signal) }).data
   const toast = useToast()
   const [v, setV] = useState(empty)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [banner, setBanner] = useState<{ text: string; until?: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [, tick] = useState(0)
+  const abort = useRef<AbortController | null>(null)
+  // Leaving the page abandons an in-flight change (the server may still apply it; the UI won't claim either way).
+  useEffect(() => {
+    abort.current = new AbortController()
+    return () => abort.current?.abort()
+  }, [])
   const ids = { current: useId(), next: useId(), confirm: useId(), rules: useId() }
 
   // Re-render each second while a throttle or lockout is counting down.
@@ -47,11 +53,12 @@ export function PasswordPage() {
     setErrors({})
     setBusy(true)
     try {
-      await api.changePassword({ current: v.current, new: v.next }, me!.csrf)
+      await api.changePassword({ current: v.current, new: v.next }, abort.current?.signal)
       setV(empty)
       setBanner(null)
       toast('Password changed')
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
       if (!(err instanceof ApiError)) throw err
       setV((x) => ({ ...x, current: '' }))
       const until = err.retryAfter ? Date.now() + err.retryAfter * 1000 : undefined
@@ -112,9 +119,11 @@ export function PasswordPage() {
           {busy ? 'Changing password…' : 'Change password'}
         </Button>
       </form>
-      <p className="mt-4 text-xs text-muted-foreground">
-        Prototype on mock data: the current password is <code className="font-mono">Old-password-1</code>.
-      </p>
+      {usingMock && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Prototype on mock data: the current password is <code className="font-mono">Old-password-1</code>.
+        </p>
+      )}
     </div>
   )
 }

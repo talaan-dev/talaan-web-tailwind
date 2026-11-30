@@ -42,6 +42,8 @@ export type PasswordPolicy = {
 /** Problem `type`s /ui/api uses (docs/API-NEEDS.md). The UI matches on these, never on status alone. */
 export const PROBLEM = {
   noSession: 'urn:talaan:problem:no-session', // 401: sign in again
+  invalidCredentials: 'urn:talaan:problem:invalid-credentials', // 401 from POST /session only
+  csrf: 'urn:talaan:problem:csrf', // 403: missing or wrong X-CSRF-Token, or a cross-site request
   wrongCurrent: 'urn:talaan:problem:wrong-current-password', // 403
   policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
   locked: 'urn:talaan:problem:locked', // 423 + Retry-After

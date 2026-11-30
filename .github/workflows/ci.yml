@@ -17,8 +17,11 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm test
-      - run: npm run build
+      - run: npm run build:mock
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - run: npm run build
+      - name: The production bundle talks to Talaan, not the mock
+        run: "! grep -rlE 'Old-password-1|mock-csrf' dist/"
       - name: No inline scripts or styles in the build (CSP)
         run: "! grep -rlE '<script>|<style|style=\"' dist/index.html"
