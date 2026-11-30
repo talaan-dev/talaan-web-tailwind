@@ -233,12 +233,20 @@ test('admin reset: confirm, generated password meets policy, shown once, never k
   await expect(page.getByRole('dialog', { name: 'Password reset for Carla Ramos' })).toBeVisible()
   await expect(page.getByLabel('The new temporary password')).toHaveValue(pw)
   await expect(page.getByRole('status').filter({ hasText: 'Password reset for Carla Ramos' })).toBeVisible()
+  await expect(page.getByText('ask them to change it after signing in')).toBeVisible() // no must-change flag on this server
+  await expect(page.getByText('Make Carla choose a new password')).toHaveCount(0)
   await page.getByRole('button', { name: 'Done' }).click()
   // Never kept: not in the page, not in storage, and a new reset starts from scratch.
   expect(await page.content()).not.toContain(pw)
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }))).not.toContain(pw)
   await sheet.getByRole('button', { name: 'Reset password' }).click()
   await expect(page.getByRole('dialog', { name: "Reset Carla Ramos's password?" })).toBeVisible()
+})
+
+test('a delegated helpdesk (not admin) gets the reset button from rights()', async ({ page }) => {
+  await page.goto('/ui/org?as=self&helpdesk=1')
+  await page.getByRole('treeitem', { name: /Paolo Garcia/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Paolo Garcia' }).getByRole('button', { name: 'Reset password' })).toBeVisible()
 })
 
 test('no reset for self-service users, for yourself, or in the past', async ({ page }) => {
@@ -254,4 +262,14 @@ test('no reset for self-service users, for yourself, or in the past', async ({ p
   await page.getByRole('treeitem', { name: /Carla Ramos/ }).click()
   await expect(page.getByRole('dialog', { name: 'Carla Ramos' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reset password' })).toHaveCount(0)
+})
+
+test('the next-sign-in option appears only when the server advertises it', async ({ page }) => {
+  await page.goto('/ui/people?mustchange=1')
+  await page.getByRole('button', { name: /Carla Ramos/ }).click()
+  await page.getByRole('dialog', { name: 'Carla Ramos' }).getByRole('button', { name: 'Reset password' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByLabel('Make Carla choose a new password at the next sign-in')).toBeChecked()
+  await page.getByRole('button', { name: 'Reset password' }).click()
+  await expect(page.getByText('Carla will be asked to choose a new one at the next sign-in.')).toBeVisible()
 })

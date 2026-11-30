@@ -1,4 +1,4 @@
-import { ApiError, PROBLEM, type ClusterStatus, type DirEvent, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
+import { ApiError, PROBLEM, type ClusterStatus, type DirEvent, type Rights, type Entry, type Me, type PasswordPolicy, type Timeline } from './types'
 
 /** Every /ui/api call the client makes. contract.test.ts checks these against docs/API-NEEDS.md. */
 export const ENDPOINTS = [
@@ -9,6 +9,7 @@ export const ENDPOINTS = [
   'GET /ui/api/history',
   'GET /ui/api/events',
   'GET /ui/api/timeline',
+  'GET /ui/api/rights',
   'GET /ui/api/password/policy',
   'POST /ui/api/password',
   'POST /ui/api/password/reset',
@@ -134,7 +135,10 @@ export function createHttpApi(opts: Opts = {}) {
       await afterCookieReissue(await write<unknown>('POST /ui/api/password', { body, signal }), signal)
     },
     /** Admin reset of someone else's password. The new password is sent once and never kept. */
-    reset: (body: { dn: string; new: string }, signal?: AbortSignal) => write<void>('POST /ui/api/password/reset', { body, signal }),
+    reset: (body: { dn: string; new: string; must_change?: boolean }, signal?: AbortSignal) =>
+      write<void>('POST /ui/api/password/reset', { body, signal }),
+    /** What the signed-in user may do to one entry (core's rights()). The server still checks every call. */
+    rights: (dn: string, signal?: AbortSignal) => call<Rights>('GET /ui/api/rights', { query: { dn }, signal }),
     cluster: (signal?: AbortSignal) => call<ClusterStatus>('GET /ui/api/cluster', { signal }),
   }
 }

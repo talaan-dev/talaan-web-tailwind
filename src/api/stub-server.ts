@@ -69,6 +69,8 @@ export async function startStub() {
         if (String(body?.new ?? '').length < 12) return problem(res, 422, PROBLEM.policy, 'Use at least 12 characters.')
         csrf = token()
         return json(res, 204)
+      case 'GET /ui/api/rights':
+        return json(res, 200, { read: 'all', write: 'all', add: true, delete: true, reset_password: url.searchParams.get('dn') !== 'uid=maria,ou=people,dc=example,dc=org' })
       case 'POST /ui/api/password/reset':
         if (!String(body?.dn ?? '').startsWith('uid=')) return problem(res, 422, 'about:blank', 'dn is required')
         if (String(body?.new ?? '').length < 12) return problem(res, 422, PROBLEM.policy, 'Use at least 12 characters.')

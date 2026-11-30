@@ -15,12 +15,17 @@ export type DirEvent = {
 export type Point = { seq: number; at_ms: number }
 export type Timeline = { first: Point; head: Point }
 export type Section = 'people' | 'groups' | 'org' | 'history' | 'cluster' | 'me'
+/** core's Visible: All | Only(attrs) | Nothing. Attribute names come lowercased; compare case-insensitively. */
 export type Grant = 'all' | 'nothing' | { only: string[] }
+/** core's Directory::rights(who, dn), as GET /ui/api/rights?dn= returns it for the signed-in user. */
+export type Rights = { read: Grant; write: Grant; add: boolean; delete: boolean; reset_password: boolean }
 export type Me = {
   dn: string
   attributes: Attrs
   csrf: string
   can: { admin: boolean; sections: Section[]; write: Grant }
+  /** Server features the UI may offer; absent means no. */
+  features?: { must_change_at_next_login?: boolean }
 }
 /** talaan-raft's Status, as GET /ui/api/cluster returns it for admins. */
 export type ClusterMember = { raft_url: string; ldap_url: string; api_url: string }

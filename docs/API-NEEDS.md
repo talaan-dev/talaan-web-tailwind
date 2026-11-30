@@ -43,7 +43,7 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 |---|---|---|
 | `POST /ui/api/session` `{username,password}` | log in | sets the cookie; answers `200 {csrf}` (see CSRF token rotation); errors per the table below |
 | `DELETE /ui/api/session` | log out | clears the cookie |
-| `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}` |
+| `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}`; plus `features: {must_change_at_next_login}` when the server supports it |
 | `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
 | `GET /ui/api/history?dn=` | same as /api/v1/history | the per-person timeline |
 | `GET /ui/api/events?after&limit` | same as /api/v1/events | admin History page + scrubber tick marks |
@@ -51,7 +51,8 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 | `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
 | `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; errors per the table below |
 | `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
-| `POST /ui/api/password/reset` `{dn,new}` | admin reset | admin-checked in core and audited (requirement f); answers `204`; ends the person's sessions (password stamp). Core has no "must change at next login" flag, so the UI doesn't offer one |
+| `POST /ui/api/password/reset` `{dn,new,must_change?}` | reset someone's password | allowed by the ACL, not only for admins (a delegated helpdesk can reset): the same rule as `rights().reset_password`. Audited; answers `204`; ends the person's sessions (password stamp). `must_change` is sent only when `/me` advertises `features.must_change_at_next_login` (planned for 0.6.0) |
+| `GET /ui/api/rights?dn=` | what you may do to one entry | core's `Directory::rights(who, dn)`: `{read, write, add, delete, reset_password}`, where `read`/`write` are `"all"`, `"nothing"` or `{"only": [attrs]}` (lowercased names). The profile shows **Reset password** only when `reset_password` is true |
 | `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
 | `GET /ui/api/cluster` | admin cluster status | talaan-raft's `Status` JSON, admins only (checked on the server); a single server answers 404 `urn:talaan:problem:not-clustered`. Strip userinfo (`user:pass@`) from member URLs before sending them, or refuse such URLs in config (Patrick) |
 | `GET /ui/api/search?filter=(\|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))&attrs=cn,description,member,uniqueMember,memberUid` | Groups page | no new endpoint: the same search, all three group kinds core knows |

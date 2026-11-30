@@ -14,7 +14,7 @@ type Step = 'confirm' | 'choose' | 'done'
 
 /** Admin reset of someone else's password. The password lives only in this component's state and
  *  is wiped when the dialog closes: never stored, cached, logged or sent anywhere but the reset call. */
-export function AdminReset({ entry }: { entry: Entry }) {
+export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entry; mustChange: boolean }) {
   const name = first(entry, 'cn')
   const firstName = name.split(' ')[0]
   const uid = first(entry, 'uid')
@@ -26,6 +26,7 @@ export function AdminReset({ entry }: { entry: Entry }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [mustChange, setMustChange] = useState(true)
   const ids = { pw: useId(), rules: useId(), shown: useId() }
   const rules = policy ? policyRules(policy, uid) : []
 
@@ -35,6 +36,7 @@ export function AdminReset({ entry }: { entry: Entry }) {
     setPw('')
     setError(null)
     setCopied(false)
+    setMustChange(true)
   }
 
   async function submit(e: FormEvent) {
@@ -44,7 +46,7 @@ export function AdminReset({ entry }: { entry: Entry }) {
     setBusy(true)
     setError(null)
     try {
-      await api.reset({ dn: entry.dn, new: pw })
+      await api.reset({ dn: entry.dn, new: pw, ...(offerMustChange ? { must_change: mustChange } : {}) })
       setStep('done')
       toast(`Password reset for ${name}`)
     } catch (err) {
@@ -137,6 +139,13 @@ export function AdminReset({ entry }: { entry: Entry }) {
                   })}
                 </ul>
                 {error && <p id={`${ids.pw}-err`} role="alert" className="text-sm text-destructive">{error}</p>}
+                {/* Only when the server supports it (a /me feature flag): never offered as a promise it can't keep. */}
+                {offerMustChange && (
+                  <label className="flex items-center gap-2 pt-1 text-sm">
+                    <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} className="size-4 accent-primary" />
+                    Make {firstName} choose a new password at the next sign-in
+                  </label>
+                )}
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={close}>Cancel</Button>
@@ -150,7 +159,10 @@ export function AdminReset({ entry }: { entry: Entry }) {
                 <DialogTitle>Password reset for {name}</DialogTitle>
                 <DialogDescription>
                   Give it to {firstName} through a safe channel, such as in person or a password manager. It won't be shown
-                  again.
+                  again.{' '}
+                  {offerMustChange && mustChange
+                    ? `${firstName} will be asked to choose a new one at the next sign-in.`
+                    : `Until ${firstName} changes it, you know their password: ask them to change it after signing in.`}
                 </DialogDescription>
               </DialogHeader>
               <div className="my-4 flex gap-2">
@@ -160,6 +172,7 @@ export function AdminReset({ entry }: { entry: Entry }) {
                   {copied ? <Check aria-hidden /> : <Copy aria-hidden />} {copied ? 'Copied' : 'Copy'}
                 </Button>
               </div>
+              <p className="-mt-2 mb-4 text-xs text-muted-foreground">After pasting it, clear your clipboard (and clipboard history, if you use it).</p>
               <DialogFooter>
                 <Button onClick={close}>Done</Button>
               </DialogFooter>

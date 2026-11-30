@@ -155,6 +155,13 @@ describe('http client against the stub', () => {
     expect((await rejects(api.reset({ dn: 'uid=carla,ou=people,dc=example,dc=org', new: 'short' }))).type).toBe(PROBLEM.policy)
   })
 
+  it('rights are asked per person', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    expect((await api.rights('uid=carla,ou=people,dc=example,dc=org')).reset_password).toBe(true)
+    expect(stub.seen.at(-1)!.path).toBe('/ui/api/rights?dn=uid%3Dcarla%2Cou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg')
+  })
+
   it('not clustered is a typed 404', async () => {
     const api = client()
     await api.login({ username: 'maria', password: 'Old-password-1' })

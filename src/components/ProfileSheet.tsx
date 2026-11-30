@@ -9,6 +9,8 @@ import { describe, namesOf } from '@/lib/describe'
 import { normDn, sameDn } from '@/lib/dn'
 import { rdnValue, when } from '@/lib/format'
 import { useProfile } from '@/lib/profile'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/api'
 import { useEvents, useHistory, useMe, usePeople } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
@@ -78,6 +80,9 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
 export function ProfileSheet() {
   const { state, open, close } = useProfile()
   const me = useMe().data
+  // Per-person rights decide the reset button (a delegated helpdesk may reset without being admin).
+  const canAct = !!state.dn && state.seq == null && state.dn !== me?.dn
+  const rights = useQuery({ queryKey: ['rights', state.dn], queryFn: ({ signal }) => api.rights(state.dn!, signal), enabled: canAct }).data
   const pq = usePeople(state.seq)
   const people = pq.data ?? []
   const entry = people.find((p) => sameDn(p.dn, state.dn ?? undefined))
@@ -107,8 +112,8 @@ export function ProfileSheet() {
               {state.seq != null && atMs && (
                 <p className="tabular w-fit rounded-full bg-tide-soft px-3 py-1 text-sm text-tide">As of {when(atMs)}</p>
               )}
-              {/* Admins only, from /me's rights (the server checks again), and never while viewing the past. */}
-              {me?.can.admin && state.seq == null && entry.dn !== me.dn && <AdminReset entry={entry} />}
+              {/* From rights(), never "is admin"; not on your own profile, never in the past. The server checks again. */}
+              {canAct && rights?.reset_password && <AdminReset entry={entry} mustChange={!!me?.features?.must_change_at_next_login} />}
             </SheetHeader>
             <div className="px-4 pb-6">
               <PersonDetails entry={entry} people={people} seq={state.seq} onOpen={(dn) => open(dn, state.seq)} />
