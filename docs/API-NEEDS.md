@@ -67,11 +67,12 @@ shows roles and addresses only and says so.
 including the `entry` inside `/history` and `/events` items (`{seq, at_ms, actor, dn, kind, entry}`,
 `kind` lowercase). Core's own `Entry` serde shape must not leak into `/ui/api`.
 
-**CSRF token rotation:** the token is derived from the session cookie, so it changes whenever
-the cookie is reissued: after sign-in and after your own password change. Decided (Carl): `POST
+**CSRF token rotation:** the token is derived from the session cookie, so it changes whenever the
+cookie is reissued: after sign-in and after your own password change. Decided (Carl): `POST
 /ui/api/session` and `POST /ui/api/password` answer `200 {"csrf": "<new token>"}`; the token is
-`HMAC(secret, "csrf:" + cookie)`. The client also copes with `204` by reading `/me` again. A write refused with 403 `csrf` was not applied, so
-the client refreshes the token once and retries once (Patrick).
+`HMAC(secret, "csrf:" + cookie)`. The client also copes with `204` by reading `/me` again. A write
+refused with 403 `csrf` was not applied, so the client refreshes the token once and retries once
+(Patrick).
 
 **Drift check:** this repo's `src/api/contract.test.ts` fails if the client's endpoints or problem
 types and this document disagree. Change both together.

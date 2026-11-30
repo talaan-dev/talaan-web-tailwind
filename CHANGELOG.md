@@ -27,7 +27,10 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
     wrong-password and too-many-attempts messages (lockout is reported as throttling, so the
     UI never reveals whether an account is locked).
   - Command palette (Ctrl K / ⌘K) for people and actions.
-  - Light and dark themes (follows the system by default) and reduced-motion support.
+  - Light and dark themes (follows the system by default) and reduced-motion support: with
+    reduced motion on, sheets, dialogs, transitions and the org's moving lines are instant.
+  - Every screen says when it is loading, explains a failed load with a "Try again" button, and
+    has an empty state that says what to do next.
 - Mock API shaped like Talaan's JSON (`docs/API-NEEDS.md`).
 - API client for Talaan's `/ui/api`: same-origin credentials, the CSRF token on every write,
   problem+json errors typed by `type`, requests cancelled when you leave a page, and a sign-in

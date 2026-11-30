@@ -2,13 +2,16 @@ import { useState } from 'react'
 import { first } from '@/api'
 import { memberDns, normDn } from '@/lib/dn'
 import { Avatar } from '@/components/Avatar'
+import { Empty, gate } from '@/components/States'
 import { useProfile } from '@/lib/profile'
 import { useGroups, usePeople } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
 export function GroupsPage() {
-  const groups = [...(useGroups().data ?? [])].sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
-  const people = usePeople().data ?? []
+  const gq = useGroups()
+  const pq = usePeople()
+  const groups = [...(gq.data ?? [])].sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
+  const people = pq.data ?? []
   const { open } = useProfile()
   const [picked, setPicked] = useState<string | null>(null)
   const group = groups.find((g) => g.dn === picked) ?? groups[0]
@@ -16,12 +19,14 @@ export function GroupsPage() {
   const name = (dn: string) => first(byDn.get(dn), 'cn') || dn
   const members = (group ? memberDns(group, people) : []).sort((a, b) => name(a).localeCompare(name(b)))
 
+  const blocked = gate('groups', gq, pq)
+  if (blocked) return blocked
   return (
     <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <h1 className="mb-1 text-2xl font-semibold">Groups</h1>
       <p className="mb-5 text-sm text-muted-foreground">Who belongs to which group. Pick a group to see its members.</p>
       {!groups.length ? (
-        <p className="rounded-lg border bg-card p-6 text-muted-foreground">No groups yet. Groups appear here once someone is added to one.</p>
+        <Empty title="No groups yet.">Groups appear here once someone is added to one.</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
           <ul aria-label="Groups" className="space-y-1.5">

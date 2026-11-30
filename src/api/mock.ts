@@ -121,6 +121,11 @@ export function resetMock() {
 }
 
 // Signals are accepted for interface parity with the HTTP client; the mock answers too fast to need them.
+// ?fail=<method> makes that mock call fail, to preview and test error states.
+const failing = (name: string) => new URLSearchParams(location.search).get('fail') === name
+const boom = (name: string) => {
+  if (failing(name)) throw new ApiError(500, 'about:blank', 'The directory did not answer in time.')
+}
 const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120))
 
 function whoami(): string {
@@ -153,6 +158,7 @@ export const mockApi = {
     })
   },
   async search(o: { asOf?: number } = {}): Promise<Entry[]> {
+    boom('search')
     return wait(stateAt(o.asOf ?? LOG.length))
   },
   async groups(o: { asOf?: number } = {}): Promise<Entry[]> {
@@ -168,6 +174,7 @@ export const mockApi = {
     return wait(LOG.filter((e) => e.dn === dn))
   },
   async events(): Promise<DirEvent[]> {
+    boom('events')
     return wait([...LOG].reverse())
   },
   async timeline(): Promise<Timeline> {

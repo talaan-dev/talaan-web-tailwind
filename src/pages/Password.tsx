@@ -5,6 +5,7 @@ import { api, ApiError, first, passwordSchema, policyRules, PROBLEM, usingMock }
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { gate } from '@/components/States'
 import { useMe } from '@/lib/queries'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -15,8 +16,10 @@ const empty = { current: '', next: '', confirm: '' }
 const wait = (s: number) => (s >= 90 ? `${Math.ceil(s / 60)} minutes` : s > 60 ? 'a minute or two' : `${s} seconds`)
 
 export function PasswordPage() {
-  const me = useMe().data
-  const policy = useQuery({ queryKey: ['password-policy'], queryFn: ({ signal }) => api.passwordPolicy(signal) }).data
+  const mq = useMe()
+  const polq = useQuery({ queryKey: ['password-policy'], queryFn: ({ signal }) => api.passwordPolicy(signal) })
+  const me = mq.data
+  const policy = polq.data
   const toast = useToast()
   const [v, setV] = useState(empty)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
@@ -38,7 +41,8 @@ export function PasswordPage() {
     return () => clearInterval(t)
   }, [banner])
 
-  if (!me || !policy) return <p className="p-6 text-muted-foreground">Loading…</p>
+  const gated = gate('the password rules', mq, polq)
+  if (gated || !me || !policy) return gated
   const uid = first(me, 'uid')
   const rules = policyRules(policy, uid)
   const blocked = !!banner?.until && banner.until > Date.now()

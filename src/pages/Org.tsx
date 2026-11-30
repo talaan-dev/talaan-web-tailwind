@@ -1,24 +1,29 @@
 import { useMemo } from 'react'
 import { OrgCanvas } from '@/components/OrgCanvas'
+import { Empty, gate } from '@/components/States'
 import { Scrubber } from '@/components/Scrubber'
 import { describe, namesOf } from '@/lib/describe'
 import { useProfile } from '@/lib/profile'
 import { useEvents, usePeople, useTimeline } from '@/lib/queries'
 
 export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq: number | null) => void }) {
-  const timeline = useTimeline().data
-  const eventsDesc = useEvents().data
+  const tq = useTimeline()
+  const eq = useEvents()
+  const timeline = tq.data
+  const eventsDesc = eq.data
   const events = useMemo(() => [...(eventsDesc ?? [])].reverse(), [eventsDesc])
   const names = useMemo(() => namesOf(events), [events])
   // Ask for the requested point at once (no flash of today's org while the timeline loads); clamp when known.
   const seq = asOf == null ? null : timeline ? Math.max(timeline.first.seq, Math.min(asOf, timeline.head.seq)) : asOf
-  const people = usePeople(seq).data
+  const pq = usePeople(seq)
+  const people = pq.data
   const nowPeople = usePeople().data
   const current = useMemo(() => new Set((nowPeople ?? []).map((p) => p.dn)), [nowPeople])
   const { open } = useProfile()
   const past = seq != null
 
-  if (!timeline || !people) return <p className="p-6 text-muted-foreground">Loading the org…</p>
+  const blocked = gate('the org', tq, eq, pq)
+  if (blocked || !timeline || !people) return blocked
   const shown = seq ?? timeline.head.seq
   const describeAt = (s: number) => {
     const e = events.find((x) => x.seq === s)
@@ -37,7 +42,15 @@ export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq:
           You're viewing the past. Changes are off until you go back to now.
         </p>
       )}
-      <OrgCanvas entries={people} current={current} past={past} onOpen={(dn) => open(dn, seq)} />
+      {people.length ? (
+        <OrgCanvas entries={people} current={current} past={past} onOpen={(dn) => open(dn, seq)} />
+      ) : (
+        <div className="flex-1 p-4 md:p-6">
+          <Empty title={past ? 'No one was in the directory at this point.' : 'No one is in the directory yet.'}>
+            {past ? 'Move the slider later in time to see people.' : 'People appear here once they are added, with a manager to show who reports to whom.'}
+          </Empty>
+        </div>
+      )}
       <Scrubber timeline={timeline} events={events} seq={shown} onChange={setAsOf} describeAt={describeAt} />
     </div>
   )

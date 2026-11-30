@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { History } from 'lucide-react'
 import { first, type Entry } from '@/api'
 import { Avatar } from '@/components/Avatar'
+import { gate } from '@/components/States'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { describe, namesOf } from '@/lib/describe'
 import { normDn, sameDn } from '@/lib/dn'
@@ -75,14 +76,23 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
 
 export function ProfileSheet() {
   const { state, open, close } = useProfile()
-  const people = usePeople(state.seq).data ?? []
+  const pq = usePeople(state.seq)
+  const people = pq.data ?? []
   const entry = people.find((p) => sameDn(p.dn, state.dn ?? undefined))
   const events = useEvents().data ?? []
   const atMs = events.find((e) => e.seq === state.seq)?.at_ms
   return (
     <Sheet open={!!state.dn} onOpenChange={(o) => !o && close()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        {entry ? (
+        {pq.isPending || pq.isError ? (
+          <>
+            <SheetHeader className="sr-only">
+              <SheetTitle>Profile</SheetTitle>
+              <SheetDescription>Loading this person's details</SheetDescription>
+            </SheetHeader>
+            {gate("this person's details", pq)}
+          </>
+        ) : entry ? (
           <>
             <SheetHeader className="gap-3">
               <motion.span layoutId={`avatar-${entry.dn}`} className="w-fit">

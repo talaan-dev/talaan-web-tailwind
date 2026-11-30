@@ -1,5 +1,6 @@
 import { CircleCheck, Crown, Server } from 'lucide-react'
 import { ApiError, PROBLEM } from '@/api'
+import { Failed, Loading } from '@/components/States'
 import { useCluster } from '@/lib/queries'
 
 export function ClusterPage() {
@@ -18,11 +19,9 @@ export function ClusterPage() {
           <p className="text-sm text-muted-foreground">To add failover, set up a Raft cluster. See "Running a cluster" in the Talaan docs.</p>
         </div>
       ) : q.isError ? (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-          Couldn't read the cluster status: {q.error.message}. It will try again in a moment.
-        </p>
+        <Failed what="the cluster status" error={q.error} retry={() => q.refetch()} />
       ) : !s ? (
-        <p className="text-muted-foreground">Loading the cluster status…</p>
+        <Loading what="the cluster status" />
       ) : (
         <>
           <dl className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">

@@ -4,18 +4,29 @@ import { first } from '@/api'
 import { Avatar } from '@/components/Avatar'
 import { Input } from '@/components/ui/input'
 import { normDn } from '@/lib/dn'
+import { Empty, gate } from '@/components/States'
 import { rdnValue } from '@/lib/format'
 import { useProfile } from '@/lib/profile'
 import { usePeople } from '@/lib/queries'
 
 export function PeoplePage() {
-  const people = usePeople().data ?? []
+  const pq = usePeople()
+  const people = pq.data ?? []
   const { open } = useProfile()
   const [q, setQ] = useState('')
   const names = new Map(people.map((p) => [normDn(p.dn), first(p, 'cn')]))
   const shown = people
     .filter((p) => `${first(p, 'cn')} ${first(p, 'uid')} ${first(p, 'title')} ${first(p, 'mail')}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
+  const blocked = gate('people', pq)
+  if (blocked) return blocked
+  if (!people.length)
+    return (
+      <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
+        <h1 className="mb-4 text-2xl font-semibold">People</h1>
+        <Empty title="No one is in the directory yet.">Add people over LDAP, SCIM or the classic UI, and they show up here.</Empty>
+      </div>
+    )
   return (
     <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
