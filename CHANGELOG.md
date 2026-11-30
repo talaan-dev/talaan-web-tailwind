@@ -40,6 +40,10 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   after a password change. A contract test keeps the client and `docs/API-NEEDS.md` in step.
 - Sign-in page and sign out. Signing out ends the session in this browser.
 - Development proxy: `VITE_API=http npm run dev` forwards `/ui/api` to `TALAAN_URL`.
+- Container image for Talaan's chart: static files only, non-root (65532), linux/amd64 and
+  linux/arm64, published from `v*` tags with an SBOM and a build provenance attestation.
+  Pull requests build and run it but never publish it.
+- CI actions are pinned by commit SHA.
 - Tests: unit (Vitest) and end-to-end (Playwright) with axe accessibility checks and a strict-CSP
   test server.
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.

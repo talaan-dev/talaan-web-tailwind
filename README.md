@@ -43,6 +43,18 @@ Vite then forwards `/ui/api` to `TALAAN_URL` (default `http://127.0.0.1:8080`) a
 that server's own `Origin`, so Talaan's same-origin check accepts the writes. This is for
 development only; in production Talaan serves the built files itself.
 
+## Container image
+
+`ghcr.io/talaan-dev/talaan-web-tailwind:<version>` holds only the built files (in `/ui`) and a
+static `cp`, for linux/amd64 and linux/arm64. It runs as user 65532 and copies the UI into
+whatever is mounted at `/assets`; Talaan's Helm chart uses it as an initContainer. Images are
+published only from a `v*` tag, with an SBOM and a build provenance attestation:
+
+```sh
+gh attestation verify --owner talaan-dev \
+  oci://ghcr.io/talaan-dev/talaan-web-tailwind@sha256:<digest>
+```
+
 ## Security (design rules; checked by the e2e test server)
 
 - Same origin only. The session is Talaan's cookie: HttpOnly, SameSite=Strict, and Secure over

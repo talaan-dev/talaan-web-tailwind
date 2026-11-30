@@ -118,9 +118,12 @@ must not tell users "logged out everywhere"; it clears its query cache on logout
 - With `tailwind`: serve files from `assets_dir` under `/ui/`, `/ui/api/*` as above, and an SPA
   fallback (any other `GET /ui/*` with `Accept: text/html` → `index.html`).
 - Cache: `/ui/assets/*` (hashed names) `public, max-age=31536000, immutable`; `index.html` `no-store`.
-- Chart: `web.ui: tailwind` adds an initContainer from `ghcr.io/talaan-dev/talaan-web-tailwind:<ver>`
-  (static files only, rootless) that copies into an emptyDir mounted at `assets_dir`. Runs as 65532,
-  read-only root FS, no capabilities. Image: built files at `/ui` plus a static `cp`; tags `vX.Y.Z` → `X.Y.Z`.
+- Chart: `web.ui: tailwind` adds an initContainer from `ghcr.io/talaan-dev/talaan-web-tailwind`,
+  pinned by digest, that copies the static files into an emptyDir. It runs as 65532 with a
+  read-only root FS and no capabilities, and needs no command: the image's entrypoint is
+  `cp -R /ui/. /assets/`, so mount the emptyDir at `/assets` in the initContainer and at
+  `assets_dir` in Talaan's container. Tags: git `vX.Y.Z` → image `X.Y.Z`; the release job prints
+  the digest and pushes a provenance attestation and an SBOM.
 
 ## Headers for /ui (exact)
 
