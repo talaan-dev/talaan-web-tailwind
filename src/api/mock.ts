@@ -5,7 +5,8 @@ import { ApiError, PROBLEM, type Attrs, type ClusterStatus, type DirEvent, type 
 // A small company whose history exercises the scrubber: joins, a manager move, title changes, leavers.
 const SUFFIX = 'ou=people,dc=example,dc=org'
 export const dnOf = (uid: string) => `uid=${uid},${SUFFIX}`
-const ADMIN = dnOf('maria')
+const ADMIN = dnOf('maria') // a directory manager (the admins group may read and write everything)
+const ROOT = 'cn=admin,dc=example,dc=org' // the configured admin: also Cluster, unlock, backup, config
 
 type P = { cn: string; title: string; manager?: string; managerDn?: string; dept: string; groups?: string[] }
 const person = (uid: string, p: P): Attrs => ({
@@ -105,9 +106,11 @@ const OPERATIONAL = ['entryuuid', 'createtimestamp', 'modifytimestamp', 'creator
 const helpdesk = () => new URLSearchParams(location.search).has('helpdesk')
 
 function whoami(): string {
-  // ?as=self previews the self-service experience as Carla.
-  return new URLSearchParams(location.search).get('as') === 'self' ? dnOf('carla') : ADMIN
+  // ?as=self previews the self-service experience as Carla; ?as=root the configured admin.
+  const as = new URLSearchParams(location.search).get('as')
+  return as === 'self' ? dnOf('carla') : as === 'root' ? ROOT : ADMIN
 }
+const isManager = (dn: string) => dn === ADMIN || dn === ROOT
 
 export const mockApi = {
   async login(body: { username: string; password: string }): Promise<void> {
@@ -122,16 +125,22 @@ export const mockApi = {
   async me(): Promise<Me> {
     csrfIssued = true
     const dn = whoami()
-    const admin = dn === ADMIN
-    const e = stateAt(LOG.length).find((x) => x.dn === dn)!
+    const admin = isManager(dn)
+    // The configured admin is not an entry in the directory, so it has no profile.
+    const attributes = stateAt(LOG.length).find((x) => x.dn === dn)?.attributes ?? { cn: ['Directory administrator'] }
     return wait({
       dn,
-      attributes: e.attributes,
+      attributes,
       csrf: 'mock-csrf',
       // ?mustchange previews a server that supports "choose a new password at the next sign-in".
       ...(new URLSearchParams(location.search).has('mustchange') ? { features: { must_change_at_next_login: true } } : {}),
       can: admin
-        ? { admin, sections: ['people', 'groups', 'org', 'history', 'cluster', 'me'], write: { all_except: OPERATIONAL } }
+        ? {
+            admin,
+            // Carl's /ui/api: managers get these; the configured admin also gets Cluster, before Me.
+            sections: dn === ROOT ? ['people', 'groups', 'org', 'history', 'cluster', 'me'] : ['people', 'groups', 'org', 'history', 'me'],
+            write: { all_except: OPERATIONAL },
+          }
         : { admin, sections: ['me', 'org'], write: { only: ['mail', 'telephonenumber'] } },
     })
   },
@@ -143,7 +152,7 @@ export const mockApi = {
     return wait(groupsAt(o.asOf ?? LOG.length))
   },
   async rights(dn: string): Promise<Rights> {
-    const admin = whoami() === ADMIN
+    const admin = isManager(whoami())
     const self = dn === whoami()
     return wait({
       read: 'all',
@@ -157,10 +166,11 @@ export const mockApi = {
   async reset(body: { dn: string; new: string; must_change?: boolean }): Promise<void> {
     await wait(null)
     if (!csrfIssued) throw new ApiError(403, PROBLEM.csrf, 'Your session token is missing. Reload the page and try again.')
-    if (whoami() !== ADMIN && !helpdesk()) throw new ApiError(403, PROBLEM.forbidden, "You don't have permission to reset this password.")
+    if (!isManager(whoami()) && !helpdesk()) throw new ApiError(403, PROBLEM.forbidden, "You don't have permission to reset this password.")
     if (body.new.length < POLICY.min_length) throw new ApiError(422, PROBLEM.policy, `Use at least ${POLICY.min_length} characters.`)
   },
   async cluster(): Promise<ClusterStatus> {
+    if (whoami() !== ROOT) throw new ApiError(403, PROBLEM.forbidden, 'Only the configured administrator can see the cluster.')
     // ?cluster=none previews a single server.
     if (new URLSearchParams(location.search).get('cluster') === 'none')
       throw new ApiError(404, PROBLEM.notClustered, 'This server is not part of a cluster.')

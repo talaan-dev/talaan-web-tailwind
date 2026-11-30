@@ -44,18 +44,18 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 |---|---|---|
 | `POST /ui/api/session` `{username,password}` | log in | sets the cookie; answers `200 {csrf}` (see CSRF token rotation); errors per the table below |
 | `DELETE /ui/api/session` | log out | clears the cookie |
-| `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}`; plus `features: {must_change_at_next_login}` when the server supports it |
+| `GET /ui/api/me` | whoami + capabilities | `{dn, attributes, csrf, can: {admin, sections[], write}}`, plus `features` when the server supports them. `can.admin` is true for a directory manager; `sections` follow the "Who is an admin" rule below |
 | `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
 | `GET /ui/api/history?dn=` | same as /api/v1/history | the per-person timeline |
-| `GET /ui/api/events?after&limit` | same as /api/v1/events | admin History page + scrubber tick marks |
+| `GET /ui/api/events?after&limit` | same as /api/v1/events | History page and scrubber tick marks; directory managers and the configured admin |
 | `GET /ui/api/timeline` | scrubber bounds | `{first:{seq,time}, head:{seq,time}}` |
 | `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
 | `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; errors per the table below |
 | `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
 | `POST /ui/api/password/reset` `{dn,new,must_change?}` | reset someone's password | allowed by the ACL, not only for admins (a delegated helpdesk can reset): the same rule as `rights().reset_password`. Audited; answers `204`; ends the person's sessions (password stamp). `must_change` is sent only when `/me` advertises `features.must_change_at_next_login` (planned for 0.6.0) |
 | `GET /ui/api/rights?dn=` | what you may do to one entry | core's `Directory::rights(who, dn)`: `{read, write, add, delete, change_own_password, reset_password}`. `read` is `"all"`, `"nothing"` or `{"only": [attrs]}`; `write` is `"nothing"`, `{"only": [attrs]}` or `{"all_except": [attrs]}` and already leaves out server-kept attributes. Names are lowercased. The profile shows **Reset password** only when `reset_password` is true. Runs as the signed-in user, never as admin, and answers the same way for a DN that doesn't exist, so it can't be used to probe which entries exist (Patrick) |
-| `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
-| `GET /ui/api/cluster` | admin cluster status | talaan-raft's `Status` JSON, admins only (checked on the server); a single server answers 404 `urn:talaan:problem:not-clustered`. Strip userinfo (`user:pass@`) from member URLs before sending them, or refuse such URLs in config (Patrick) |
+| `POST /ui/api/unlock` `{dn}` | unlock an account | configured admin only (403 `forbidden` for everyone else, managers included); the modern UI has no Unlock control yet |
+| `GET /ui/api/cluster` | admin cluster status | talaan-raft's `Status` JSON, configured admin only (checked on the server; 403 `forbidden` for directory managers); a single server answers 404 `urn:talaan:problem:not-clustered`. Strip userinfo (`user:pass@`) from member URLs before sending them, or refuse such URLs in config (Patrick) |
 | `GET /ui/api/search?filter=(\|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))&attrs=cn,description,member,uniqueMember,memberUid` | Groups page | no new endpoint: the same search, all three group kinds core knows |
 
 `/me`'s `can.write` comes from `Directory::rights` (see Decided). The UI hides controls from it;
@@ -78,6 +78,18 @@ refused with 403 `csrf` was not applied, so the client refreshes the token once 
 
 **Drift check:** this repo's `src/api/contract.test.ts` fails if the client's endpoints or problem
 types and this document disagree. Change both together.
+
+### Who is an admin (Kyle, 2026-12-01; core 0.4.6)
+
+| Who | Sections in `/me` | Can also |
+|---|---|---|
+| Everyone signed in | `me`, `org` (and People/Groups data as their read rules allow) | change their own password |
+| **Directory manager**: read and write every attribute of every suffix by the access rules (`is_directory_manager`, worked out per request, never stored) | `people`, `groups`, `org`, `history`, `me` | the change feed (History), the admin parts of People and Groups, resets that `rights()` allows |
+| **Configured admin** (`Principal::Admin`: the root DN, or the API token) | the manager's, plus `cluster` before `me` | Cluster, unlock/disable (incl. SCIM `active`), backup, config, limits |
+
+`is_directory_manager` gates read-equivalent views only (the change feed, admin views);
+admin-only actions (unlock, export/backup, cluster, config, limits) check `Principal::Admin`
+(Franco, from core#16). New callers in talaan-web, mcp or gateway must keep that split.
 
 ### Error contract (Patrick's review)
 

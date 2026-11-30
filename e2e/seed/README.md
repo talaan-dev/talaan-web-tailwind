@@ -15,9 +15,10 @@ node e2e/seed/ldif.mjs > seed.ldif
 ldapmodify -x -H ldap://127.0.0.1:3389 -D cn=admin,dc=example,dc=org -y admin-pw -f seed.ldif
 ```
 
-Every demo user (`maria`, an admin; `carla`, `joy`, `dan`, … ordinary users) has the password
-in `demoPassword`. **Test data only: never seed this into a real directory.**
+Every demo user (`maria`, a directory manager through the `admins` group; `carla`, `joy`, `dan`, …
+ordinary users) has the password in `demoPassword` in `src/api/demo-data.json`. **Test data only: never seed this into a real directory.**
 
-The `real-server` CI job starts Talaan (`TALAAN_IMAGE`), seeds it, and runs
+The configured admin (`cn=admin,dc=example,dc=org`) signs in with `TALAAN_ADMIN_PASSWORD` for the
+Cluster page. The `real-server` CI job starts Talaan (`TALAAN_IMAGE`), seeds it, and runs
 `npm run e2e:real` once Talaan answers `/ui/api/me` with the `no-session` problem. Until then it
 skips with a notice.
