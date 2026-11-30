@@ -39,6 +39,10 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   5xx errors. The CSRF token follows the session cookie and is picked up again after sign-in and
   after a password change. A contract test keeps the client and `docs/API-NEEDS.md` in step.
 - Sign-in page and sign out. Signing out ends the session in this browser.
+- Admins can reset someone else's password from their profile: a confirm step naming the person,
+  a generated (or typed) temporary password checked against the live policy, shown once with a
+  Copy button and never kept. There is no "must change at next login" option, because Talaan
+  doesn't support one yet.
 - Development proxy: `VITE_API=http npm run dev` forwards `/ui/api` to `TALAAN_URL`.
 - Container image for Talaan's chart: static files only, non-root (65532), linux/amd64 and
   linux/arm64, published from `v*` tags with an SBOM and a build provenance attestation.

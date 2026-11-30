@@ -11,6 +11,7 @@ export const ENDPOINTS = [
   'GET /ui/api/timeline',
   'GET /ui/api/password/policy',
   'POST /ui/api/password',
+  'POST /ui/api/password/reset',
   'GET /ui/api/cluster',
 ] as const
 type Endpoint = (typeof ENDPOINTS)[number]
@@ -132,6 +133,8 @@ export function createHttpApi(opts: Opts = {}) {
     async changePassword(body: { current: string; new: string }, signal?: AbortSignal): Promise<void> {
       await afterCookieReissue(await write<unknown>('POST /ui/api/password', { body, signal }), signal)
     },
+    /** Admin reset of someone else's password. The new password is sent once and never kept. */
+    reset: (body: { dn: string; new: string }, signal?: AbortSignal) => write<void>('POST /ui/api/password/reset', { body, signal }),
     cluster: (signal?: AbortSignal) => call<ClusterStatus>('GET /ui/api/cluster', { signal }),
   }
 }

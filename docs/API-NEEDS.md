@@ -51,7 +51,7 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 | `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
 | `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; errors per the table below |
 | `GET /ui/api/password/policy` | live rules in the form | `{min_length, require_classes, forbid_uid}` (0.6.0 password policy); the server still enforces |
-| `POST /ui/api/password/reset` `{dn,new}` | admin reset | today's `/ui/password` behaviour |
+| `POST /ui/api/password/reset` `{dn,new}` | admin reset | admin-checked in core and audited (requirement f); answers `204`; ends the person's sessions (password stamp). Core has no "must change at next login" flag, so the UI doesn't offer one |
 | `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
 | `GET /ui/api/cluster` | admin cluster status | talaan-raft's `Status` JSON, admins only (checked on the server); a single server answers 404 `urn:talaan:problem:not-clustered`. Strip userinfo (`user:pass@`) from member URLs before sending them, or refuse such URLs in config (Patrick) |
 | `GET /ui/api/search?filter=(\|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))&attrs=cn,description,member,uniqueMember,memberUid` | Groups page | no new endpoint: the same search, all three group kinds core knows |
@@ -87,6 +87,7 @@ things (an expired session and a wrong password must not look alike).
 | No session, expired, or ended by a password change elsewhere | 401 | `urn:talaan:problem:no-session` | "Your session has ended. Sign in again." |
 | Wrong username or password at sign-in | 401 | `urn:talaan:problem:invalid-credentials` | error above the sign-in form; never says which one was wrong |
 | Missing or wrong `X-CSRF-Token`, or a cross-site `Origin` / `Sec-Fetch-Site` | 403 | `urn:talaan:problem:csrf` | refresh the token from `/me` and retry the write once. **Server guarantee: a write refused with this type was not applied** (checked before anything runs) |
+| Not allowed by the access rules (e.g. a reset by a non-admin) | 403 | `urn:talaan:problem:forbidden` | "You don't have permission to do that." |
 | Wrong current password (counts toward lockout) | 403 | `urn:talaan:problem:wrong-current-password` | error on the Current password field |
 | New password fails the server's policy | 422 | `urn:talaan:problem:password-policy` | shows the server's `detail` on New password (the server's rule wins over the checklist) |
 | Throttled **or locked**: core reports both as throttled on purpose, so the answer doesn't reveal lockout state (Carl) | 429 + `Retry-After` | `urn:talaan:problem:throttled` | banner with the wait, button disabled; "If it keeps happening, ask an admin." |

@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { History } from 'lucide-react'
 import { first, type Entry } from '@/api'
+import { AdminReset } from '@/components/AdminReset'
 import { Avatar } from '@/components/Avatar'
 import { gate } from '@/components/States'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -8,7 +9,7 @@ import { describe, namesOf } from '@/lib/describe'
 import { normDn, sameDn } from '@/lib/dn'
 import { rdnValue, when } from '@/lib/format'
 import { useProfile } from '@/lib/profile'
-import { useEvents, useHistory, usePeople } from '@/lib/queries'
+import { useEvents, useHistory, useMe, usePeople } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
 /** A person's details, as of now or a past point. Used by the sheet and the Me page. */
@@ -76,6 +77,7 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
 
 export function ProfileSheet() {
   const { state, open, close } = useProfile()
+  const me = useMe().data
   const pq = usePeople(state.seq)
   const people = pq.data ?? []
   const entry = people.find((p) => sameDn(p.dn, state.dn ?? undefined))
@@ -105,6 +107,8 @@ export function ProfileSheet() {
               {state.seq != null && atMs && (
                 <p className="tabular w-fit rounded-full bg-tide-soft px-3 py-1 text-sm text-tide">As of {when(atMs)}</p>
               )}
+              {/* Admins only, from /me's rights (the server checks again), and never while viewing the past. */}
+              {me?.can.admin && state.seq == null && entry.dn !== me.dn && <AdminReset entry={entry} />}
             </SheetHeader>
             <div className="px-4 pb-6">
               <PersonDetails entry={entry} people={people} seq={state.seq} onOpen={(dn) => open(dn, state.seq)} />

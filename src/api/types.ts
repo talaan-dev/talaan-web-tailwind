@@ -45,6 +45,7 @@ export const PROBLEM = {
   invalidCredentials: 'urn:talaan:problem:invalid-credentials', // 401 from POST /session only
   csrf: 'urn:talaan:problem:csrf', // 403: missing or wrong X-CSRF-Token, or a cross-site request
   wrongCurrent: 'urn:talaan:problem:wrong-current-password', // 403
+  forbidden: 'urn:talaan:problem:forbidden', // 403: the access rules don't allow it (e.g. a reset by a non-admin)
   policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
   // 429 + Retry-After, for throttling AND lockout: core deliberately doesn't reveal which (Carl).
   throttled: 'urn:talaan:problem:throttled',

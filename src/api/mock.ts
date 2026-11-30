@@ -164,6 +164,12 @@ export const mockApi = {
   async groups(o: { asOf?: number } = {}): Promise<Entry[]> {
     return wait(groupsAt(o.asOf ?? LOG.length))
   },
+  async reset(body: { dn: string; new: string }): Promise<void> {
+    await wait(null)
+    if (!csrfIssued) throw new ApiError(403, PROBLEM.csrf, 'Your session token is missing. Reload the page and try again.')
+    if (whoami() !== ADMIN) throw new ApiError(403, PROBLEM.forbidden, "You don't have permission to reset this password.")
+    if (body.new.length < POLICY.min_length) throw new ApiError(422, PROBLEM.policy, `Use at least ${POLICY.min_length} characters.`)
+  },
   async cluster(): Promise<ClusterStatus> {
     // ?cluster=none previews a single server.
     if (new URLSearchParams(location.search).get('cluster') === 'none')
