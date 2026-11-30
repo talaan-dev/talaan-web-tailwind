@@ -1,0 +1,75 @@
+# API needs (for Franco and Carl)
+
+## What exists today
+
+| Need | Today | Usable from the browser? |
+|---|---|---|
+| Search, incl. time travel | `GET /api/v1/search?base&scope&filter&attrs&asOf` (asOf = seq or RFC 3339) | No: Bearer/Basic only |
+| One entry's history | `GET /api/v1/history?dn=` | No: Bearer/Basic only |
+| Change feed | `GET /api/v1/events?after&limit` | No: Bearer/Basic only |
+| Users/Groups CRUD, PATCH | `/scim/v2/Users`, `/scim/v2/Groups` | No: Bearer/Basic only |
+| Cluster status | `GET /raft/status` | No: cluster secret, not for browsers |
+| Login, edit, password, unlock | `talaan-web` HTML forms under `/ui/*` | Cookie yes, but HTML, not JSON |
+| Password change with current password | core `password_modify(.., old: Some(..), ..)` exists | Not exposed: `/ui/password` passes `old: None` (admin reset) |
+
+The session cookie is `talaan_session; Path=/ui; HttpOnly; SameSite=Strict` (+ `Secure` when
+`secure_cookie`). Because of `Path=/ui`, the browser never sends it to `/api/v1` or `/scim`.
+
+## Proposal: a small JSON surface under `/ui/api/*`
+
+Keeps the cookie scoped to `/ui`, leaves the Bearer/Basic APIs untouched, and reuses talaan-web's
+`session.rs` (signed cookie + HMAC CSRF). Every handler runs as the logged-in user, so ACLs,
+lockout and throttling stay the server's job. Errors: RFC 9457 problem+json like `/api/v1`.
+Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
+
+| Method + path | Purpose | Notes |
+|---|---|---|
+| `POST /ui/api/session` `{username,password}` | log in | sets the cookie, returns `{csrf}`; 401 / 429 + Retry-After / locked |
+| `DELETE /ui/api/session` | log out | clears the cookie |
+| `GET /ui/api/me` | whoami + capabilities | `{dn, attrs, groups, manager, csrf, can: {admin, sections[], selfWritable[]}}` |
+| `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
+| `GET /ui/api/history?dn=` | same as /api/v1/history | the per-person timeline |
+| `GET /ui/api/events?after&limit` | same as /api/v1/events | admin History page + scrubber tick marks |
+| `GET /ui/api/timeline` | scrubber bounds | `{first:{seq,time}, head:{seq,time}}` |
+| `PATCH /ui/api/entry?dn=` `[{op,attr,values}]` | modify | add/replace/delete, as the user |
+| `POST /ui/api/password` `{current,new}` | self-service change | `password_modify(old: Some(current))`; 401 wrong current, 422 policy, 429 + Retry-After, locked |
+| `POST /ui/api/password/reset` `{dn,new}` | admin reset | today's `/ui/password` behaviour |
+| `POST /ui/api/unlock` `{dn}` | admin unlock | today's `/ui/unlock` |
+| `GET /ui/api/cluster` | admin cluster status | wraps raft status for admins only |
+
+**Core need (Franco):** an "effective rights" query, `rights(who, target_dn) -> {read: [attr], write: [attr]}`,
+so `/me` can say which of your own attributes you may edit. The UI hides controls from it; the
+server still enforces.
+
+**Index check:** org children are `(manager=<dn>)`; is there an equality index on `manager`
+(and does it work with `asOf`)?
+
+## Serving the static UI
+
+- Config: `[web] ui = "classic" | "tailwind"`, `assets_dir = "/srv/talaan-ui"`.
+- With `tailwind`: serve files from `assets_dir` under `/ui/`, `/ui/api/*` as above, and an SPA
+  fallback (any other `GET /ui/*` with `Accept: text/html` → `index.html`).
+- Cache: `/ui/assets/*` (hashed names) `public, max-age=31536000, immutable`; `index.html` `no-store`.
+- Chart: `web.ui: tailwind` adds an initContainer from `ghcr.io/talaan-dev/talaan-web-tailwind:<ver>`
+  (static files only, rootless) that copies into an emptyDir mounted at `assets_dir`.
+
+## Headers for /ui (exact)
+
+```
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'nonce-{N}'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+```
+
+**Why a style nonce:** Radix's Dialog/Sheet scroll lock (react-remove-scroll) injects a `<style>`
+element at runtime. With `style-src 'self'` alone it is blocked, and the background scrolls behind
+open sheets. Fix: Talaan replaces `__CSP_NONCE__` in `index.html` with a fresh random nonce per
+response (a `<meta name="csp-nonce">`), sends the same `{N}` in the header, and the app passes it
+to Radix via `get-nonce`. Scripts need no nonce. If you'd rather not template `index.html`, the
+fallback is `style-src 'self'` and I'll prove in Playwright that nothing else is blocked. The
+open-sheet scroll lock is then the one thing we lose.
+
+Motion animates through `element.style` (CSSOM), which CSP allows, so no `unsafe-inline` is needed.
