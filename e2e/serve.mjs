@@ -1,7 +1,7 @@
 // Serves dist/ the way Talaan will (docs/API-NEEDS.md): /ui static files, SPA fallback,
 // the exact security headers, and a fresh 128-bit style nonce per index.html response.
 // NONCE=off tests Carl's alternative: no nonce, our own CSS scroll lock.
-// API_TARGET=http://host:port forwards /ui/api/* to a real Talaan (the real-server e2e), presenting
+// TALAAN_URL=http://host:port forwards /ui/api/* to a real Talaan (the real-server e2e), presenting
 // Talaan's own Origin only for requests from this server's pages, like the Vite dev proxy.
 import { createServer, request } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -25,7 +25,7 @@ const common = {
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname
   if (!path.startsWith('/ui')) return res.writeHead(302, { location: '/ui/' }).end()
-  if (process.env.API_TARGET && path.startsWith('/ui/api/')) return forward(req, res, process.env.API_TARGET)
+  if (process.env.TALAAN_URL && path.startsWith('/ui/api/')) return forward(req, res, process.env.TALAAN_URL)
   const rel = normalize(path.slice(3)).replace(/^(\.\.[/\\])+/, '')
   const nonce = useNonce ? randomBytes(16).toString('base64') : ''
   if (rel !== '/' && extname(rel)) {

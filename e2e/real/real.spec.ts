@@ -53,14 +53,24 @@ test('time travel: the earliest point has no Kai, and now does', async ({ page }
   await expect(page.getByRole('treeitem', { name: /Kai Lim/ })).toBeVisible()
 })
 
-test('history, groups (all kinds) and the single-server cluster page', async ({ page }) => {
-  await signIn(page, 'maria', PW, '/ui/history')
+test('a directory manager: History and Groups, but not Cluster', async ({ page }) => {
+  await signIn(page, 'maria', PW, '/ui/history') // manager by the access rules (group admins)
   await expect(page.getByText(/Ben Torres left/)).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await expect(nav.getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Me'])
   await page.goto('/ui/groups')
   await page.getByRole('button', { name: /^on-call/ }).click()
   await expect(page.getByRole('button', { name: /Mark Villanueva/ })).toBeVisible() // posixGroup memberUid 'Mark'
-  await page.goto('/ui/cluster')
+  await page.goto('/ui/cluster') // typed in: configured admin only
+  await expect(page.getByRole('alert')).toContainText("Couldn't load the cluster status.")
+})
+
+test('the configured admin also gets Cluster (a single server here)', async ({ page }) => {
+  const pw = process.env.TALAAN_ADMIN_PASSWORD
+  test.skip(!pw, 'set TALAAN_ADMIN_PASSWORD to sign in as the configured admin')
+  await signIn(page, `cn=admin,${demo.suffix}`, pw, '/ui/cluster')
   await expect(page.getByText('This server runs on its own.')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cluster' })).toBeVisible()
 })
 
 test('admin reset: the new password works and the old one does not', async ({ page, browser }) => {

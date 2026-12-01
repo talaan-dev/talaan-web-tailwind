@@ -75,7 +75,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 26 # same major as the Dockerfile build stage
+          cache: npm
       - run: npm ci --ignore-scripts
       - name: Start Talaan
         run: |
@@ -109,9 +111,10 @@ jobs:
       - if: steps.probe.outputs.ready == 'true'
         run: npx playwright install --with-deps chromium
       - if: steps.probe.outputs.ready == 'true'
-        run: npm run e2e:real
+        # The configured admin signs in for the Cluster page; the password stays masked.
+        run: TALAAN_ADMIN_PASSWORD="$(cat "$RUNNER_TEMP/admin-pw")" npm run e2e:real
         env:
-          API_TARGET: http://127.0.0.1:8080
+          TALAAN_URL: http://127.0.0.1:8080
       - name: Talaan log
         if: failure()
         run: docker logs talaan 2>&1 | tail -200

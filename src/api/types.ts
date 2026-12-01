@@ -42,7 +42,9 @@ export type Me = {
   dn: string
   attributes: Attrs
   csrf: string
-  can: { admin: boolean; sections: Section[]; write: Writable }
+  /** admin: a directory manager (admin views). configured_admin: the configured admin only
+   *  (Cluster, unlock, disable, backup, config): gate those on it, never on admin. */
+  can: { admin: boolean; configured_admin: boolean; sections: Section[]; write: Writable }
   /** Server features the UI may offer; absent means no. */
   features?: { must_change_at_next_login?: boolean }
 }
