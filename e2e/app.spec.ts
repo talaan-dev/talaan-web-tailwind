@@ -273,3 +273,18 @@ test('the next-sign-in option appears only when the server advertises it', async
   await page.getByRole('button', { name: 'Reset password' }).click()
   await expect(page.getByText('Carla will be asked to choose a new one at the next sign-in.')).toBeVisible()
 })
+
+test.describe('animations on', () => {
+  test.use({ reducedMotion: 'no-preference' })
+  test('lazy-loaded Motion: org → profile and the scrubber animate without errors', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message)) // LazyMotion strict throws on any stray motion.* component
+    await page.goto('/ui/org')
+    await page.getByRole('treeitem', { name: /Paolo Garcia/ }).click() // shared-layout avatar (needs domMax)
+    await expect(page.getByRole('dialog', { name: 'Paolo Garcia' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Previous change' }).click()
+    await expect(page.getByText("You're viewing the past")).toBeVisible()
+    expect(errors).toEqual([])
+  })
+})

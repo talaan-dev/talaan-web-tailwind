@@ -1,5 +1,5 @@
 import { type RouteComponent, createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { AppShell } from '@/components/AppShell'
 import { GroupsPage } from '@/pages/Groups'
 import { LoginPage } from '@/pages/Login'
@@ -29,7 +29,7 @@ const page = (path: string, component: RouteComponent) => createRoute({ getParen
 const org = createRoute({
   getParentRoute: () => shell,
   path: '/org',
-  validateSearch: z.object({ asOf: z.number().int().positive().optional() }),
+  validateSearch: z.object({ asOf: z.optional(z.int().check(z.positive())) }),
   component: function OrgRoute() {
     const { asOf } = org.useSearch()
     const navigate = useNavigate({ from: '/org' })

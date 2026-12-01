@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
 // Not sonner: it injects a <style> element without our CSP nonce.
@@ -18,7 +18,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 md:bottom-6">
         <AnimatePresence>
           {items.map((t) => (
-            <motion.div
+            <m.div
               key={t.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               className="rounded-lg bg-foreground px-4 py-2.5 text-sm font-medium text-background shadow-lg"
             >
               {t.msg}
-            </motion.div>
+            </m.div>
           ))}
         </AnimatePresence>
       </div>
