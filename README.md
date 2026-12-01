@@ -37,7 +37,7 @@ To test the production build against a running Talaan with the demo data (see
 [e2e/seed](e2e/seed/README.md)):
 
 ```sh
-npm run build && API_TARGET=http://127.0.0.1:8080 npm run e2e:real
+npm run build && TALAAN_URL=http://127.0.0.1:8080 TALAAN_ADMIN_PASSWORD=… npm run e2e:real
 ```
 
 To develop against a running Talaan instead:

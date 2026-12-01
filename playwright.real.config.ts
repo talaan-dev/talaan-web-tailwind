@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 // The UI (production build, real API client) against a running Talaan with the demo seed
-// (e2e/seed). serve.mjs serves dist/ and forwards /ui/api to API_TARGET. CI runs this only once
+// (e2e/seed). serve.mjs serves dist/ and forwards /ui/api to TALAAN_URL. CI runs this only once
 // Talaan answers /ui/api (see the real-server job in .github/workflows/ci.yml).
 export default defineConfig({
   testDir: 'e2e/real',

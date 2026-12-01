@@ -23,7 +23,7 @@ const screens = [
   { name: 'password', path: '/ui/me/password', ready: 'Password rules' },
   { name: 'history', path: '/ui/history', ready: 'Every change to the directory' },
   { name: 'groups', path: '/ui/groups', ready: 'Pick a group to see its members' },
-  { name: 'cluster', path: '/ui/cluster', ready: '(answered this page)' },
+  { name: 'cluster', path: '/ui/cluster?as=root', ready: '(answered this page)' },
   { name: 'login', path: '/ui/login', ready: 'Username' },
 ]
 
@@ -147,11 +147,11 @@ test('groups: picking a group lists its members, which open profiles', async ({ 
   await expect(page.getByRole('dialog', { name: 'Mark Villanueva' })).toBeVisible()
 })
 
-test('cluster: leader, voters, and the single-server state', async ({ page }) => {
-  await page.goto('/ui/cluster')
+test('cluster: leader, voters, and the single-server state (configured admin)', async ({ page }) => {
+  await page.goto('/ui/cluster?as=root')
   await expect(page.getByRole('row', { name: /Member 1.*Leader/ })).toBeVisible()
   await expect(page.getByRole('row', { name: /Member 4.*Learner/ })).toBeVisible()
-  await page.goto('/ui/cluster?cluster=none')
+  await page.goto('/ui/cluster?as=root&cluster=none')
   await expect(page.getByText('This server runs on its own.')).toBeVisible()
 })
 
@@ -272,4 +272,14 @@ test('the next-sign-in option appears only when the server advertises it', async
   await expect(page.getByLabel('Make Carla choose a new password at the next sign-in')).toBeChecked()
   await page.getByRole('button', { name: 'Reset password' }).click()
   await expect(page.getByText('Carla will be asked to choose a new one at the next sign-in.')).toBeVisible()
+})
+
+test('a directory manager gets History but not Cluster; the configured admin gets both', async ({ page }) => {
+  await page.goto('/ui/org') // Maria: manager by the access rules
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await expect(nav.getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Me'])
+  await page.goto('/ui/cluster') // typed in: the server says no
+  await expect(page.getByRole('alert')).toContainText('Only the configured administrator can see the cluster.')
+  await page.goto('/ui/org?as=root')
+  await expect(nav.getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Cluster', 'Me'])
 })
