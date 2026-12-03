@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ChevronDown, ChevronRight, Maximize, Minus, Plus } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { first, type Entry } from '@/api'
@@ -142,7 +142,7 @@ export function OrgCanvas({
               {nodes.map((n) => {
                 const d = edge(n)
                 return d ? (
-                  <motion.path key={n.dn} initial={{ opacity: 0, d }} animate={{ opacity: 1, d }} exit={{ opacity: 0 }}
+                  <m.path key={n.dn} initial={{ opacity: 0, d }} animate={{ opacity: 1, d }} exit={{ opacity: 0 }}
                     transition={still ? { duration: 0 } : undefined}
                     fill="none" className="stroke-input" strokeWidth={1.5} />
                 ) : null
@@ -155,7 +155,7 @@ export function OrgCanvas({
                 const name = first(n.entry, 'cn')
                 const left = past && !current.has(n.dn)
                 return (
-                  <motion.div
+                  <m.div
                     key={n.dn}
                     data-dn={n.dn}
                     role="treeitem"
@@ -178,7 +178,7 @@ export function OrgCanvas({
                     )}
                     style={{ width: NODE_W, minHeight: NODE_H }}
                   >
-                    <motion.span layoutId={`avatar-${n.dn}`}><Avatar name={name} /></motion.span>
+                    <m.span layoutId={`avatar-${n.dn}`}><Avatar name={name} /></m.span>
                     <span className="min-w-0 flex-1">
                       <span className="block leading-snug font-medium break-words">{name}</span>
                       <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">{left ? 'Has since left' : first(n.entry, 'title')}</span>
@@ -195,7 +195,7 @@ export function OrgCanvas({
                         {n.reports}
                       </button>
                     )}
-                  </motion.div>
+                  </m.div>
                 )
               })}
             </AnimatePresence>

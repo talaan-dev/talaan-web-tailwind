@@ -274,6 +274,21 @@ test('the next-sign-in option appears only when the server advertises it', async
   await expect(page.getByText('Carla will be asked to choose a new one at the next sign-in.')).toBeVisible()
 })
 
+test.describe('animations on', () => {
+  test.use({ reducedMotion: 'no-preference' })
+  test('lazy-loaded Motion: org → profile and the scrubber animate without errors', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message)) // LazyMotion strict throws on any stray motion.* component
+    await page.goto('/ui/org')
+    await page.getByRole('treeitem', { name: /Paolo Garcia/ }).click() // shared-layout avatar (needs domMax)
+    await expect(page.getByRole('dialog', { name: 'Paolo Garcia' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Previous change' }).click()
+    await expect(page.getByText("You're viewing the past")).toBeVisible()
+    expect(errors).toEqual([])
+  })
+})
+
 test('a directory manager gets History but not Cluster; the configured admin gets both', async ({ page }) => {
   await page.goto('/ui/org') // Maria: manager by the access rules
   const nav = page.getByRole('navigation', { name: 'Main' })
@@ -282,4 +297,17 @@ test('a directory manager gets History but not Cluster; the configured admin get
   await expect(page.getByRole('alert')).toContainText('Only the configured administrator can see the cluster.')
   await page.goto('/ui/org?as=root')
   await expect(nav.getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Cluster', 'Me'])
+})
+
+test('an ordinary user gets the org chart as of now, without the scrubber or any 403', async ({ page }) => {
+  const refused: string[] = []
+  page.on('response', (r) => r.status() === 403 && refused.push(r.url()))
+  const forbidden: string[] = []
+  page.on('console', (m) => m.text().includes('403') && forbidden.push(m.text()))
+  await page.goto('/ui/org?as=self&asOf=5') // a past point in the URL is ignored without the feed
+  await expect(page.getByRole('treeitem', { name: /Paolo Garcia/ })).toBeVisible()
+  await expect(page.getByLabel('Show the org as of')).toHaveCount(0)
+  await expect(page.getByText("You're viewing the past")).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect([...refused, ...forbidden]).toEqual([])
 })

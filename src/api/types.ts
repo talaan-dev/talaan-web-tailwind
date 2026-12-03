@@ -1,4 +1,5 @@
-import { z } from 'zod'
+// zod/mini: the same schemas with a tree-shakable API (classic zod was ~16% of the bundle).
+import { z } from 'zod/mini'
 
 // Shapes follow talaan-api's JSON (entry_json, DirectoryEvent) and docs/API-NEEDS.md.
 export type Attrs = Record<string, string[]>
@@ -117,15 +118,17 @@ export function passwordSchema(p: PasswordPolicy, uid: string) {
   const rules = policyRules(p, uid)
   return z
     .object({
-      current: z.string().min(1, 'Enter your current password.'),
+      current: z.string().check(z.minLength(1, 'Enter your current password.')),
       next: z.string(),
       confirm: z.string(),
     })
-    .superRefine((v, ctx) => {
+    .check(
+      z.superRefine((v, ctx) => {
       const failed = rules.find((r) => !r.ok(v.next))
       if (failed) ctx.addIssue({ code: 'custom', path: ['next'], message: `New password: ${failed.label.toLowerCase()}.` })
       else if (v.next === v.current)
         ctx.addIssue({ code: 'custom', path: ['next'], message: 'Choose a password different from your current one.' })
       if (v.confirm !== v.next) ctx.addIssue({ code: 'custom', path: ['confirm'], message: "The two new passwords don't match." })
-    })
+      }),
+    )
 }

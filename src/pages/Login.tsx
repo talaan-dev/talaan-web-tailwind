@@ -1,15 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useId, useState, type FormEvent } from 'react'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { api, ApiError, PROBLEM, safeNext, usingMock } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const schema = z.object({
-  username: z.string().trim().min(1, 'Enter your username.').max(256),
-  password: z.string().min(1, 'Enter your password.').max(1024),
+  username: z.string().check(z.trim(), z.minLength(1, 'Enter your username.'), z.maxLength(256)),
+  password: z.string().check(z.minLength(1, 'Enter your password.'), z.maxLength(1024)),
 })
 
 export function LoginPage() {

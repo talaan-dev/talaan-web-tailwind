@@ -1,14 +1,17 @@
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { z } from 'zod'
+import { type RouteComponent, createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
+import { z } from 'zod/mini'
 import { AppShell } from '@/components/AppShell'
-import { ClusterPage } from '@/pages/Cluster'
 import { GroupsPage } from '@/pages/Groups'
-import { HistoryPage } from '@/pages/History'
 import { LoginPage } from '@/pages/Login'
 import { MePage } from '@/pages/Me'
-import { OrgPage } from '@/pages/Org'
 import { PasswordPage } from '@/pages/Password'
 import { PeoplePage } from '@/pages/People'
+
+// Org (the canvas and scrubber), History and Cluster load on first visit: they're the heaviest
+// pages and Cluster/History are admin-only, so most sign-ins never need them.
+const OrgPage = lazyRouteComponent(() => import('@/pages/Org'), 'OrgPage')
+const HistoryPage = lazyRouteComponent(() => import('@/pages/History'), 'HistoryPage')
+const ClusterPage = lazyRouteComponent(() => import('@/pages/Cluster'), 'ClusterPage')
 
 const root = createRootRoute({
   component: Outlet,
@@ -21,12 +24,12 @@ const root = createRootRoute({
 })
 // The login page sits outside the shell: the shell asks for /me, which would bounce back to login.
 const shell = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell })
-const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => shell, path, component })
+const page = (path: string, component: RouteComponent) => createRoute({ getParentRoute: () => shell, path, component })
 
 const org = createRoute({
   getParentRoute: () => shell,
   path: '/org',
-  validateSearch: z.object({ asOf: z.number().int().positive().optional() }),
+  validateSearch: z.object({ asOf: z.optional(z.int().check(z.positive())) }),
   component: function OrgRoute() {
     const { asOf } = org.useSearch()
     const navigate = useNavigate({ from: '/org' })

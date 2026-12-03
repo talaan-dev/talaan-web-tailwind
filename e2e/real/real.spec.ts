@@ -122,12 +122,12 @@ test('the server sends the agreed headers on /ui/api', async ({ request }) => {
   expect((await r.json()).type).toBe('urn:talaan:problem:no-session')
 })
 
-test('PROBE: an ordinary user opens the org view (scrubber needs /events)', async ({ page }) => {
-  const statuses: string[] = []
-  page.on('response', (r) => r.url().includes('/ui/api/') && statuses.push(`${r.request().method()} ${new URL(r.url()).pathname} ${r.status()}`))
+test('an ordinary user gets the org chart as of now: no scrubber, no 403', async ({ page }) => {
+  const refused: string[] = []
+  page.on('response', (res) => res.url().includes('/ui/api/') && res.status() === 403 && refused.push(new URL(res.url()).pathname))
   await signIn(page, 'carla', PW, '/ui/org')
-  await page.waitForTimeout(1500)
-  console.log('PROBE statuses:', statuses.join(' | '))
-  console.log('PROBE alert:', await page.getByRole('alert').allTextContents())
   await expect(page.getByRole('treeitem', { name: /Paolo Garcia/ })).toBeVisible()
+  await expect(page.getByLabel('Show the org as of')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(refused).toEqual([])
 })

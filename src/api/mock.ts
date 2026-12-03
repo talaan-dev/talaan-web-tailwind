@@ -182,6 +182,8 @@ export const mockApi = {
   },
   async events(): Promise<DirEvent[]> {
     boom('events')
+    // Like the server: the change feed is for directory managers and the configured admin.
+    if (!isManager(whoami())) throw new ApiError(403, PROBLEM.forbidden, 'Only directory managers can read the change feed.')
     return wait([...LOG].reverse())
   },
   async timeline(): Promise<Timeline> {

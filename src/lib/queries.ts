@@ -5,7 +5,13 @@ export const useMe = () => useQuery({ queryKey: ['me'], queryFn: ({ signal }) =>
 export const useGroups = () => useQuery({ queryKey: ['groups'], queryFn: ({ signal }) => api.groups({}, signal) })
 export const useCluster = () => useQuery({ queryKey: ['cluster'], queryFn: ({ signal }) => api.cluster(signal), retry: false, refetchInterval: 10_000 })
 export const useTimeline = () => useQuery({ queryKey: ['timeline'], queryFn: ({ signal }) => api.timeline(signal) })
-export const useEvents = () => useQuery({ queryKey: ['events'], queryFn: ({ signal }) => api.events(signal) })
+/** The change feed (/ui/api/events) is for directory managers and the configured admin only
+ *  (can.admin); the server refuses everyone else, so we don't even ask. */
+export const useCanReadFeed = () => useMe().data?.can.admin === true
+export const useEvents = () => {
+  const enabled = useCanReadFeed()
+  return useQuery({ queryKey: ['events'], queryFn: ({ signal }) => api.events(signal), enabled })
+}
 export const useHistory = (dn: string | null) =>
   useQuery({ queryKey: ['history', dn], queryFn: ({ signal }) => api.history(dn!, signal), enabled: !!dn })
 /** Everyone, now (seq null) or as of a past sequence number. */
