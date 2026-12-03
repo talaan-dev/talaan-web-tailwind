@@ -324,3 +324,11 @@ test('must change at next login: only Change password until it is done, then eve
   await expect(page).toHaveURL(/\/ui\/org/)
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Me'])
 })
+
+test("an ordinary user's own history reads in plain sentences (no change feed needed)", async ({ page }) => {
+  await page.goto('/ui/me?as=self')
+  const hist = page.getByRole('region', { name: 'History' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'History' }) }))
+  await expect(hist.getByText('Carla Ramos: now reports to Paolo Garcia')).toBeVisible()
+  await expect(hist.getByText('Carla Ramos joined as Frontend engineer')).toBeVisible()
+  await expect(hist.getByText(/objectClass changed/)).toHaveCount(0)
+})

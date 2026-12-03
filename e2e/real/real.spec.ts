@@ -131,3 +131,9 @@ test('an ordinary user gets the org chart as of now: no scrubber, no 403', async
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(refused).toEqual([])
 })
+
+test("an ordinary user's own history reads in plain sentences", async ({ page }) => {
+  await signIn(page, 'carla', PW, '/ui/me')
+  await expect(page.getByText('Carla Ramos: now reports to Paolo Garcia')).toBeVisible()
+  await expect(page.getByText(/objectClass changed/)).toHaveCount(0)
+})

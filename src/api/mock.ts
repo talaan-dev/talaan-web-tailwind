@@ -81,7 +81,7 @@ const CLUSTER: ClusterStatus = {
   }])),
 }
 
-const POLICY: PasswordPolicy = { min_length: 12, require_classes: 3, forbid_uid: true }
+const POLICY: PasswordPolicy = { min_length: 12, max_length: 1024, require_classes: 3, forbid_uid: true }
 const MOCK_CURRENT = 'Old-password-1'
 
 // Server-side counters the mock keeps, like Talaan's throttle and lockout.

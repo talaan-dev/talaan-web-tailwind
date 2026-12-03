@@ -2,7 +2,7 @@ import { Check, Circle } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { api, ApiError, first, passwordSchema, policyRules, PROBLEM, usingMock } from '@/api'
+import { api, ApiError, forbiddenValues, passwordSchema, policyRules, PROBLEM, usingMock } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,13 +46,13 @@ export function PasswordPage() {
 
   const gated = gate('the password rules', mq, polq)
   if (gated || !me || !policy) return gated
-  const uid = first(me, 'uid')
-  const rules = policyRules(policy, uid)
+  const forbidden = forbiddenValues(me.attributes)
+  const rules = policyRules(policy, forbidden)
   const blocked = !!banner?.until && banner.until > Date.now()
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const r = passwordSchema(policy!, uid).safeParse(v)
+    const r = passwordSchema(policy!, forbidden).safeParse(v)
     if (!r.success) {
       setErrors(Object.fromEntries(r.error.issues.map((i) => [i.path[0], i.message])))
       return
