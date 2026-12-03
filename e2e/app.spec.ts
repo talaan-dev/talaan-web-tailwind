@@ -296,8 +296,8 @@ test('a directory manager gets History but not Cluster; the configured admin get
   await page.goto('/ui/org') // Maria: manager by the access rules
   const nav = page.getByRole('navigation', { name: 'Main' })
   await expect(nav.getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Me'])
-  await page.goto('/ui/cluster') // typed in: the server says no
-  await expect(page.getByRole('alert')).toContainText('Only the configured administrator can see the cluster.')
+  await page.goto('/ui/cluster') // typed in: not available, without asking the server
+  await expect(page.getByText("This page isn't available to you.")).toBeVisible()
   await page.goto('/ui/org?as=root')
   await expect(nav.getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Cluster', 'Me'])
 })
@@ -313,6 +313,29 @@ test('an ordinary user gets the org chart as of now, without the scrubber or any
   await expect(page.getByText("You're viewing the past")).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect([...refused, ...forbidden]).toEqual([])
+})
+
+test('an ordinary user typing People, Groups or History gets "not available", with no 403', async ({ page }) => {
+  const refused: string[] = []
+  page.on('response', (r) => r.status() === 403 && refused.push(r.url()))
+  for (const [path, title] of [['/ui/people?as=self', 'People'], ['/ui/groups?as=self', 'Groups'], ['/ui/history?as=self', 'History']]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    await expect(page.getByText("This page isn't available to you.")).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Go to the org chart' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByRole('table')).toHaveCount(0) // no People data
+  }
+  expect(refused).toEqual([])
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(r.violations).toEqual([])
+})
+
+test("a directory manager's own Me page", async ({ page }) => {
+  await page.goto('/ui/me')
+  await expect(page.getByRole('heading', { level: 1, name: 'Maria Santos' })).toBeVisible()
+  await expect(page.getByText('Maria Santos joined as Chief executive officer')).toBeVisible()
+  await expect(page.getByText('No teammates share your manager.')).toBeVisible()
 })
 
 test("an ordinary user's own history reads in plain sentences (no change feed needed)", async ({ page }) => {

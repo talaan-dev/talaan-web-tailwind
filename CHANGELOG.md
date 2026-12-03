@@ -35,6 +35,8 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
     reduced motion on, sheets, dialogs, transitions and the org's moving lines are instant.
   - Every screen says when it is loading, explains a failed load with a "Try again" button, and
     has an empty state that says what to do next.
+  - A page outside your access (typed in or from a link) says "This page isn't available to you"
+    without loading anything from the server.
 - Mock API shaped like Talaan's JSON (`docs/API-NEEDS.md`).
 - API client for Talaan's `/ui/api`: same-origin credentials, the CSRF token on every write,
   problem+json errors typed by `type`, requests cancelled when you leave a page, and a sign-in
