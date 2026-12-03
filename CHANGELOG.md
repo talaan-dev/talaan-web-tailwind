@@ -58,6 +58,8 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
 - Container image for Talaan's chart: static files only, non-root (65532), linux/amd64 and
   linux/arm64, published from `v*` tags with an SBOM and a build provenance attestation.
   Pull requests build and run it but never publish it.
+  It copies files, never symlinks (a link is resolved inside the image), so nothing in the
+  served volume can point at Talaan's own files.
 - CI actions are pinned by commit SHA.
 - Real-server end-to-end tests: CI starts Talaan, seeds a demo directory with history over LDAP
   (`e2e/seed`, reusable by other Talaan tests) and runs the UI against it once Talaan serves
