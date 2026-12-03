@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { Boxes, History, KeyRound, LogOut, Monitor, Moon, Network, Search, Server, Sun, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -26,6 +26,12 @@ export function AppShell() {
   const people = usePeople().data ?? []
   const { open } = useProfile()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // An admin reset with "must change": nothing else works until the new password is chosen.
+  const mustChange = me?.must_change_password === true
+  useEffect(() => {
+    if (mustChange && pathname !== '/me/password') navigate({ to: '/me/password', replace: true })
+  }, [mustChange, pathname, navigate])
   const { pref, cycle } = useTheme()
   const [palette, setPalette] = useState(false)
   const queries = useQueryClient()
