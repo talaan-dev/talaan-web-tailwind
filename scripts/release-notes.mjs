@@ -17,7 +17,11 @@ const start = changelog.search(new RegExp(`^## \\[${version.replaceAll('.', '\\.
 if (start < 0) throw new Error(`CHANGELOG.md has no "## [${version}]" section`)
 const rest = changelog.slice(start)
 const next = rest.slice(1).search(/^## \[/m)
-const section = (next < 0 ? rest : rest.slice(0, next + 1)).trim()
+// Up to the next version, and never into the link definitions at the end ("[0.1.0]: https://…").
+let section = next < 0 ? rest : rest.slice(0, next + 1)
+const links = section.search(/^\[[^\]]+\]: /m)
+if (links >= 0) section = section.slice(0, links)
+section = section.trim()
 
 process.stdout.write(`## Container image
 
@@ -26,7 +30,8 @@ process.stdout.write(`## Container image
 Check it was built by this repository's release workflow:
 
 \`\`\`sh
-gh attestation verify --owner talaan-dev \\
+gh attestation verify --repo talaan-dev/talaan-web-tailwind \\
+  --signer-workflow talaan-dev/talaan-web-tailwind/.github/workflows/release.yml \\
   oci://${image}@${digest}
 \`\`\`
 

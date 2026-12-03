@@ -64,7 +64,8 @@ no Node.js, npm or server), for linux/amd64 and linux/arm64. Its entrypoint is
 published only from a `v*` tag, with an SBOM and a build provenance attestation:
 
 ```sh
-gh attestation verify --owner talaan-dev \
+gh attestation verify --repo talaan-dev/talaan-web-tailwind \
+  --signer-workflow talaan-dev/talaan-web-tailwind/.github/workflows/release.yml \
   oci://ghcr.io/talaan-dev/talaan-web-tailwind@sha256:<digest>
 ```
 

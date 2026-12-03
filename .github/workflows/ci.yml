@@ -33,7 +33,13 @@ jobs:
       - name: Release notes render (dummy digest) for review before a tag
         run: |
           v="$(node -p 'require("./package.json").version')"
-          node scripts/release-notes.mjs "v$v" "sha256:$(printf '%064d' 0)" | tee -a "$GITHUB_STEP_SUMMARY" > /dev/null
+          node scripts/release-notes.mjs "v$v" "sha256:$(printf '%064d' 0)" > "$RUNNER_TEMP/notes.md"
+          ! grep -qE '^\[[^]]+\]: ' "$RUNNER_TEMP/notes.md" # no CHANGELOG link definitions
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: The verify command in the notes uses flags gh supports
+        run: |
+          h="$(gh attestation verify --help)"
+          for f in --repo --signer-workflow; do grep -q -- "$f" <<<"$h" || { echo "gh lacks $f"; exit 1; }; done
       - name: The production bundle talks to Talaan, not the mock
         run: "! grep -rlE 'Old-password-1|mock-csrf' dist/"
       - name: No inline scripts or styles in the build (CSP)
@@ -82,7 +88,8 @@ jobs:
     # (0.6.0) it seeds, probes and skips with a notice, so wiring day is a TALAAN_IMAGE bump.
     runs-on: ubuntu-latest
     env:
-      TALAAN_IMAGE: ghcr.io/talaan-dev/talaan:0.5.0 # switch to the 0.6.0 image when it exists
+      # By digest; switch to the 0.6.0 image (tag@digest) when it exists.
+      TALAAN_IMAGE: ghcr.io/talaan-dev/talaan:0.5.0@sha256:f636650227e1b9ba7871ed766cbd26a7ffe0b0a6dc8844ed638a188819c93134
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -9,7 +9,8 @@ Talaan 0.6.0 or later). Set `URL` to your Talaan's address, for example
 Take the tag and digest from the release notes, and check the build provenance:
 
 ```sh
-gh attestation verify --owner talaan-dev \
+gh attestation verify --repo talaan-dev/talaan-web-tailwind \
+  --signer-workflow talaan-dev/talaan-web-tailwind/.github/workflows/release.yml \
   oci://ghcr.io/talaan-dev/talaan-web-tailwind@sha256:<digest>
 ```
 
