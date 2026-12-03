@@ -21,9 +21,11 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
   seq: number | null
   onOpen: (dn: string) => void
 }) {
+  // Describe each change against this person's own history, which everyone allowed to read the
+  // entry gets; the change feed is managers-only, so it only adds names when we have it.
   const events = useEvents().data ?? []
   const history = useHistory(entry.dn).data ?? []
-  const names = namesOf(events)
+  const names = new Map([...namesOf(events), ...people.map((p) => [normDn(p.dn), first(p, 'cn')] as const)])
   const manager = first(entry, 'manager')
   const reports = people.filter((p) => sameDn(first(p, 'manager'), entry.dn))
   const groups = entry.attributes.memberOf ?? []
@@ -64,7 +66,7 @@ export function PersonDetails({ entry, people, seq, onOpen }: {
             return (
               <li key={e.seq} className={cn('relative text-sm', later && 'opacity-60')}>
                 <span aria-hidden className={cn('absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full', later ? 'bg-border' : 'bg-tide')} />
-                <p>{describe(e, events, names)}</p>
+                <p>{describe(e, history, names)}</p>
                 <p className="tabular text-xs text-muted-foreground">
                   {when(e.at_ms)} · by {names.get(normDn(e.actor)) ?? rdnValue(e.actor)}{later ? ' · after this point' : ''}
                 </p>
