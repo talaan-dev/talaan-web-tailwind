@@ -271,6 +271,7 @@ test('the next-sign-in option appears only when the server advertises it', async
   await page.getByRole('button', { name: 'Continue' }).click()
   const box = page.getByLabel('Make Carla choose a new password at the next sign-in')
   await expect(box).not.toBeChecked() // unchecked by default in 0.6.0
+  await expect(box).toHaveAccessibleDescription(/Some Linux sign-in setups \(nslcd\) can't log the person in/)
   await box.check()
   await page.getByRole('button', { name: 'Reset password' }).click()
   await expect(page.getByText('Carla will be asked to choose a new one at the next sign-in.')).toBeVisible()
