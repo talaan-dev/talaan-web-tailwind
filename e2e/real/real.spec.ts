@@ -61,8 +61,8 @@ test('a directory manager: History and Groups, but not Cluster', async ({ page }
   await page.goto('/ui/groups')
   await page.getByRole('button', { name: /^on-call/ }).click()
   await expect(page.getByRole('button', { name: /Mark Villanueva/ })).toBeVisible() // posixGroup memberUid 'Mark'
-  await page.goto('/ui/cluster') // typed in: configured admin only
-  await expect(page.getByRole('alert')).toContainText("Couldn't load the cluster status.")
+  await page.goto('/ui/cluster') // typed in: configured admin only, shown before asking the server
+  await expect(page.getByText("This page isn't available to you.")).toBeVisible()
 })
 
 test('the configured admin also gets Cluster (a single server here)', async ({ page }) => {
@@ -136,4 +136,22 @@ test("an ordinary user's own history reads in plain sentences", async ({ page })
   await signIn(page, 'carla', PW, '/ui/me')
   await expect(page.getByText('Carla Ramos: now reports to Paolo Garcia')).toBeVisible()
   await expect(page.getByText(/objectClass changed/)).toHaveCount(0)
+})
+
+test('an ordinary user typing People, Groups or History: "not available", no 403', async ({ page }) => {
+  const refused: string[] = []
+  page.on('response', (res) => res.url().includes('/ui/api/') && res.status() === 403 && refused.push(new URL(res.url()).pathname))
+  await signIn(page, 'joy', 'Joy-new-pass-2026', '/ui/me') // joy changed her password earlier in this suite
+  for (const [path, title] of [['/ui/people', 'People'], ['/ui/groups', 'Groups'], ['/ui/history', 'History']]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    await expect(page.getByText("This page isn't available to you.")).toBeVisible()
+  }
+  expect(refused).toEqual([])
+})
+
+test("a directory manager's own Me page", async ({ page }) => {
+  await signIn(page, 'maria', PW, '/ui/me')
+  await expect(page.getByRole('heading', { level: 1, name: 'Maria Santos' })).toBeVisible()
+  await expect(page.getByText('Maria Santos joined as Chief executive officer')).toBeVisible()
 })
