@@ -41,5 +41,7 @@ web:
 
 The chart requires the digest: the UI runs in your administrators' browsers, so pin the exact image you checked. See [Choosing a web UI](https://talaan-dev.github.io/docs/guides/choosing-a-web-ui.html).
 
+Docs: published with Talaan 0.6.0.
+
 ${section}
 `)
