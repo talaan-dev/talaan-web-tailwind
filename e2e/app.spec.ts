@@ -334,3 +334,11 @@ test("a directory manager's own Me page", async ({ page }) => {
   await expect(page.getByText('Maria Santos joined as Chief executive officer')).toBeVisible()
   await expect(page.getByText('No teammates share your manager.')).toBeVisible()
 })
+
+test("an ordinary user's own history reads in plain sentences (no change feed needed)", async ({ page }) => {
+  await page.goto('/ui/me?as=self')
+  const hist = page.getByRole('region', { name: 'History' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'History' }) }))
+  await expect(hist.getByText('Carla Ramos: now reports to Paolo Garcia')).toBeVisible()
+  await expect(hist.getByText('Carla Ramos joined as Frontend engineer')).toBeVisible()
+  await expect(hist.getByText(/objectClass changed/)).toHaveCount(0)
+})

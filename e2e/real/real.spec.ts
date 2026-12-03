@@ -149,3 +149,9 @@ test("a directory manager's own Me page", async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Maria Santos' })).toBeVisible()
   await expect(page.getByText('Maria Santos joined as Chief executive officer')).toBeVisible()
 })
+
+test("an ordinary user's own history reads in plain sentences", async ({ page }) => {
+  await signIn(page, 'carla', PW, '/ui/me')
+  await expect(page.getByText('Carla Ramos: now reports to Paolo Garcia')).toBeVisible()
+  await expect(page.getByText(/objectClass changed/)).toHaveCount(0)
+})
