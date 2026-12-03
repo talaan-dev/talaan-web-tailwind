@@ -39,6 +39,13 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
     setMustChange(true)
   }
 
+  function regenerate() {
+    if (!policy) return
+    const p = generatePassword(policy, forbidden)
+    setPw(p ?? '')
+    setError(p ? null : "Couldn't generate a password that meets this server's rules. Type one yourself.")
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     const failed = rules.find((r) => !r.ok(pw))
@@ -93,7 +100,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                 <Button variant="outline" onClick={close}>Cancel</Button>
                 <Button
                   onClick={() => {
-                    if (policy) setPw(generatePassword(policy, forbidden))
+                    if (policy) regenerate()
                     setStep('choose')
                   }}
                   disabled={!policy}
@@ -123,7 +130,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                     aria-describedby={[ids.rules, error && `${ids.pw}-err`].filter(Boolean).join(' ')}
                   />
                   <Button type="button" variant="outline" size="icon" aria-label="Generate another"
-                    onClick={() => policy && (setPw(generatePassword(policy, forbidden)), setError(null))}>
+                    onClick={regenerate}>
                     <RefreshCw aria-hidden />
                   </Button>
                 </div>
