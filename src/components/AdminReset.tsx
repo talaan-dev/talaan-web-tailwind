@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Check, Circle, Copy, KeyRound, RefreshCw } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { api, ApiError, first, policyRules, PROBLEM, type Entry } from '@/api'
+import { api, ApiError, charCount, first, forbiddenValues, policyRules, PROBLEM, type Entry } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -17,7 +17,7 @@ type Step = 'confirm' | 'choose' | 'done'
 export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entry; mustChange: boolean }) {
   const name = first(entry, 'cn')
   const firstName = name.split(' ')[0]
-  const uid = first(entry, 'uid')
+  const forbidden = forbiddenValues(entry.attributes) // the person being reset, not the admin
   const policy = useQuery({ queryKey: ['password-policy'], queryFn: ({ signal }) => api.passwordPolicy(signal) }).data
   const toast = useToast()
   const [open, setOpen] = useState(false)
@@ -28,7 +28,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
   const [copied, setCopied] = useState(false)
   const [mustChange, setMustChange] = useState(true)
   const ids = { pw: useId(), rules: useId(), shown: useId() }
-  const rules = policy ? policyRules(policy, uid) : []
+  const rules = policy ? policyRules(policy, forbidden) : []
 
   const close = () => {
     setOpen(false)
@@ -43,6 +43,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
     e.preventDefault()
     const failed = rules.find((r) => !r.ok(pw))
     if (failed) return setError(`The password must meet: ${failed.label.toLowerCase()}.`)
+    if (charCount(pw) > policy!.max_length) return setError(`The password can have at most ${policy!.max_length} characters.`)
     setBusy(true)
     setError(null)
     try {
@@ -92,7 +93,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                 <Button variant="outline" onClick={close}>Cancel</Button>
                 <Button
                   onClick={() => {
-                    if (policy) setPw(generatePassword(policy, uid))
+                    if (policy) setPw(generatePassword(policy, forbidden))
                     setStep('choose')
                   }}
                   disabled={!policy}
@@ -122,7 +123,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                     aria-describedby={[ids.rules, error && `${ids.pw}-err`].filter(Boolean).join(' ')}
                   />
                   <Button type="button" variant="outline" size="icon" aria-label="Generate another"
-                    onClick={() => policy && (setPw(generatePassword(policy, uid)), setError(null))}>
+                    onClick={() => policy && (setPw(generatePassword(policy, forbidden)), setError(null))}>
                     <RefreshCw aria-hidden />
                   </Button>
                 </div>

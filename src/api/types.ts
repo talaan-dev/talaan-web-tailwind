@@ -59,10 +59,12 @@ export type ClusterStatus = {
   voters: number[]
   members: Record<string, ClusterMember>
 }
+/** core's password_policy() (Franco): lengths in characters (Unicode scalar values), ASCII classes. */
 export type PasswordPolicy = {
   min_length: number
-  require_classes: number // of lower, upper, digit, symbol
-  forbid_uid: boolean
+  max_length: number
+  require_classes: number // how many of: lower [a-z], upper [A-Z], digit [0-9], other (0-4)
+  forbid_uid: boolean // no uid, cn or mail local part (whole value, 3+ chars, any case) inside it
 }
 
 /** Problem `type`s /ui/api uses (docs/API-NEEDS.md). The UI matches on these, never on status alone. */
@@ -99,23 +101,32 @@ export function classesOf(s: string) {
   return [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter((r) => r.test(s)).length
 }
 
-/** The live checklist and the zod schema share these rules, so what you see is what's enforced. */
-export function policyRules(p: PasswordPolicy, uid: string) {
+/** Characters as the server counts them (Unicode scalar values, not UTF-16 units). */
+export const charCount = (s: string) => [...s].length
+
+/** What forbid_uid forbids for one entry: every uid, every cn (whole value), every mail's local
+ *  part; only values of 3+ characters count, compared case-insensitively. */
+export function forbiddenValues(attrs: Attrs): string[] {
+  const values = [...(attrs.uid ?? []), ...(attrs.cn ?? []), ...(attrs.mail ?? []).map((m) => m.split('@')[0] ?? '')]
+  return [...new Set(values.map((v) => v.toLowerCase()).filter((v) => charCount(v) >= 3))]
+}
+
+/** The live checklist and the zod schema share these rules, so what you see is what's enforced
+ *  (the server still checks). max_length isn't listed: it only shows up as an error when broken. */
+export function policyRules(p: PasswordPolicy, forbidden: string[]) {
   return [
-    { id: 'length', label: `At least ${p.min_length} characters`, ok: (s: string) => s.length >= p.min_length },
-    {
-      id: 'classes',
-      label: `${p.require_classes} of: lowercase, uppercase, number, symbol`,
-      ok: (s: string) => classesOf(s) >= p.require_classes,
-    },
-    ...(p.forbid_uid && uid
-      ? [{ id: 'uid', label: 'Does not contain your username', ok: (s: string) => !s.toLowerCase().includes(uid.toLowerCase()) }]
+    { id: 'length', label: `At least ${p.min_length} characters`, ok: (s: string) => charCount(s) >= p.min_length },
+    ...(p.require_classes > 0
+      ? [{ id: 'classes', label: `${p.require_classes} of: lowercase, uppercase, number, symbol`, ok: (s: string) => classesOf(s) >= p.require_classes }]
+      : []),
+    ...(p.forbid_uid && forbidden.length
+      ? [{ id: 'uid', label: 'Does not contain your username or name', ok: (s: string) => !forbidden.some((f) => s.toLowerCase().includes(f)) }]
       : []),
   ]
 }
 
-export function passwordSchema(p: PasswordPolicy, uid: string) {
-  const rules = policyRules(p, uid)
+export function passwordSchema(p: PasswordPolicy, forbidden: string[]) {
+  const rules = policyRules(p, forbidden)
   return z
     .object({
       current: z.string().check(z.minLength(1, 'Enter your current password.')),
@@ -125,7 +136,9 @@ export function passwordSchema(p: PasswordPolicy, uid: string) {
     .check(
       z.superRefine((v, ctx) => {
       const failed = rules.find((r) => !r.ok(v.next))
-      if (failed) ctx.addIssue({ code: 'custom', path: ['next'], message: `New password: ${failed.label.toLowerCase()}.` })
+      if (charCount(v.next) > p.max_length)
+        ctx.addIssue({ code: 'custom', path: ['next'], message: `New password: no more than ${p.max_length} characters.` })
+      else if (failed) ctx.addIssue({ code: 'custom', path: ['next'], message: `New password: ${failed.label.toLowerCase()}.` })
       else if (v.next === v.current)
         ctx.addIssue({ code: 'custom', path: ['next'], message: 'Choose a password different from your current one.' })
       if (v.confirm !== v.next) ctx.addIssue({ code: 'custom', path: ['confirm'], message: "The two new passwords don't match." })

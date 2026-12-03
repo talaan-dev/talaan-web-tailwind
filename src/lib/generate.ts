@@ -13,11 +13,11 @@ function pick(n: number): number {
   }
 }
 
-/** A temporary password that passes the live policy for this person: one of each class, then shuffled. */
-export function generatePassword(policy: PasswordPolicy, uid: string): string {
-  const length = Math.max(16, policy.min_length)
+/** A temporary password that passes the live policy for this person (resets obey it too): one of each class, then shuffled. */
+export function generatePassword(policy: PasswordPolicy, forbidden: string[]): string {
+  const length = Math.min(policy.max_length, Math.max(16, policy.min_length))
   const all = SETS.join('')
-  const rules = policyRules(policy, uid)
+  const rules = policyRules(policy, forbidden)
   for (;;) {
     const chars = SETS.map((s) => s[pick(s.length)]!)
     while (chars.length < length) chars.push(all[pick(all.length)]!)
