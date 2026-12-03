@@ -139,7 +139,7 @@ must not tell users "logged out everywhere"; it clears its query cache on logout
 - Chart: `web.ui: tailwind` adds an initContainer from `ghcr.io/talaan-dev/talaan-web-tailwind`,
   pinned by digest, that copies the static files into an emptyDir. It runs as 65532 with a
   read-only root FS and no capabilities, and needs no command: the image's entrypoint is
-  `cp -R /ui/. /assets/`, so mount the emptyDir at `/assets` in the initContainer and at
+  `cp -RL /ui/. /assets/`, so mount the emptyDir at `/assets` in the initContainer and at
   `assets_dir` in Talaan's container. Tags: git `vX.Y.Z` → image `X.Y.Z`; the release job prints
   the digest and pushes a provenance attestation and an SBOM.
 

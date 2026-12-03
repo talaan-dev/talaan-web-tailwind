@@ -7,11 +7,14 @@ WORKDIR /src
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --ignore-scripts
 COPY . .
-RUN npm run build && ! grep -rlE 'Old-password-1|mock-csrf' dist/
+# No mock code, and no symlinks: Talaan serves whatever lands in the volume (LOW-2).
+RUN npm run build && ! grep -rlE 'Old-password-1|mock-csrf' dist/ && test -z "$(find dist -type l)"
 
 # busybox's static musl build (one binary: sh and the usual applets), multi-arch by digest.
 # Only its cp is used; CI also runs its sh to check the image. No Node.js, npm or server.
 FROM busybox:1.38-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
 COPY --from=build /src/dist /ui
 USER 65532:65532
-ENTRYPOINT ["/bin/cp", "-R", "/ui/.", "/assets/"]
+# -L: copy what links point to, never the links. Talaan serves this volume, and a symlink here
+# could point at its own files (security review LOW-2). A broken link fails the copy.
+ENTRYPOINT ["/bin/cp", "-RL", "/ui/.", "/assets/"]
