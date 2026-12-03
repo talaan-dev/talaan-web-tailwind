@@ -313,3 +313,11 @@ test('an ordinary user gets the org chart as of now, without the scrubber or any
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect([...refused, ...forbidden]).toEqual([])
 })
+
+test("an ordinary user's own history reads in plain sentences (no change feed needed)", async ({ page }) => {
+  await page.goto('/ui/me?as=self')
+  const hist = page.getByRole('region', { name: 'History' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'History' }) }))
+  await expect(hist.getByText('Carla Ramos: now reports to Paolo Garcia')).toBeVisible()
+  await expect(hist.getByText('Carla Ramos joined as Frontend engineer')).toBeVisible()
+  await expect(hist.getByText(/objectClass changed/)).toHaveCount(0)
+})
