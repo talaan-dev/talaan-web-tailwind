@@ -64,9 +64,11 @@ jobs:
       - name: Runs as 65532, read-only, copies the UI, no node inside
         run: |
           [ "$(docker image inspect ui:check --format '{{.Config.User}}')" = "65532:65532" ]
-          d="$(mktemp -d)" && chmod 0777 "$d"
+          d="$(mktemp -d)"
+          chmod 0777 "$d"
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:check
-          test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
+          test -f "$d/index.html"
+          ls "$d/assets" | grep -q '\.js$'
           test -z "$(find "$d" ! -type f ! -type d)" # only files and dirs, as talaan-web#13 requires (LOW-2)
           docker run --rm --entrypoint /bin/sh ui:check -c '! command -v node && ! command -v npm'
       - id: push
