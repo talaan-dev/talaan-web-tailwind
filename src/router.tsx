@@ -1,6 +1,8 @@
 import { type RouteComponent, createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod/mini'
+import type { Section } from '@/api'
 import { AppShell } from '@/components/AppShell'
+import { RequireSection } from '@/components/RequireSection'
 import { GroupsPage } from '@/pages/Groups'
 import { LoginPage } from '@/pages/Login'
 import { MePage } from '@/pages/Me'
@@ -25,6 +27,13 @@ const root = createRootRoute({
 // The login page sits outside the shell: the shell asks for /me, which would bounce back to login.
 const shell = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell })
 const page = (path: string, component: RouteComponent) => createRoute({ getParentRoute: () => shell, path, component })
+// Sections from /me: a page you can't open says so before loading anything (Kyle's 0.6.0 gate).
+const guarded = (path: string, section: Section, Page: RouteComponent) =>
+  page(path, () => (
+    <RequireSection section={section}>
+      <Page />
+    </RequireSection>
+  ))
 
 const org = createRoute({
   getParentRoute: () => shell,
@@ -42,10 +51,10 @@ const routeTree = root.addChildren([
   shell.addChildren([
   createRoute({ getParentRoute: () => shell, path: '/', beforeLoad: () => { throw redirect({ to: '/org' }) } }),
   org,
-  page('/people', PeoplePage),
-  page('/groups', GroupsPage),
-  page('/history', HistoryPage),
-  page('/cluster', ClusterPage),
+  guarded('/people', 'people', PeoplePage),
+  guarded('/groups', 'groups', GroupsPage),
+  guarded('/history', 'history', HistoryPage),
+  guarded('/cluster', 'cluster', ClusterPage),
   page('/me', MePage),
   page('/me/password', PasswordPage),
   ]),
