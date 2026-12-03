@@ -269,7 +269,9 @@ test('the next-sign-in option appears only when the server advertises it', async
   await page.getByRole('button', { name: /Carla Ramos/ }).click()
   await page.getByRole('dialog', { name: 'Carla Ramos' }).getByRole('button', { name: 'Reset password' }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByLabel('Make Carla choose a new password at the next sign-in')).toBeChecked()
+  const box = page.getByLabel('Make Carla choose a new password at the next sign-in')
+  await expect(box).not.toBeChecked() // unchecked by default in 0.6.0
+  await box.check()
   await page.getByRole('button', { name: 'Reset password' }).click()
   await expect(page.getByText('Carla will be asked to choose a new one at the next sign-in.')).toBeVisible()
 })

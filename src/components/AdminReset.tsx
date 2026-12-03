@@ -26,7 +26,9 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [mustChange, setMustChange] = useState(true)
+  // Unchecked in 0.6.0 (Kyle): some LDAP clients (nslcd is expected to) refuse a marked user
+  // instead of prompting. Pending Carl's SSSD + nslcd client test; the hint text waits for it too.
+  const [mustChange, setMustChange] = useState(false)
   const ids = { pw: useId(), rules: useId(), shown: useId() }
   const rules = policy ? policyRules(policy, uid) : []
 
@@ -36,7 +38,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
     setPw('')
     setError(null)
     setCopied(false)
-    setMustChange(true)
+    setMustChange(false)
   }
 
   async function submit(e: FormEvent) {
