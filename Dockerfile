@@ -7,8 +7,9 @@ WORKDIR /src
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --ignore-scripts
 COPY . .
-# No mock code, and no symlinks: Talaan serves whatever lands in the volume (LOW-2).
-RUN npm run build && ! grep -rlE 'Old-password-1|mock-csrf' dist/ && test -z "$(find dist -type l)"
+# No mock code, and only regular files and directories: Talaan refuses to start on anything else
+# in assets_dir (talaan-web#13, LOW-2).
+RUN npm run build && ! grep -rlE 'Old-password-1|mock-csrf' dist/ && test -z "$(find dist ! -type f ! -type d)"
 
 # busybox's static musl build (one binary: sh and the usual applets), multi-arch by digest.
 # Only its cp is used; CI also runs its sh to check the image. No Node.js, npm or server.

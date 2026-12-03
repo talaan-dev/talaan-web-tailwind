@@ -52,7 +52,7 @@ jobs:
           d="$(mktemp -d)" && chmod 0777 "$d"
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:check
           test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
-          test -z "$(find "$d" -type l)" # no symlinks reach the served volume (LOW-2)
+          test -z "$(find "$d" ! -type f ! -type d)" # only files and dirs, as talaan-web#13 requires (LOW-2)
           docker run --rm --entrypoint /bin/sh ui:check -c '! command -v node && ! command -v npm'
       - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

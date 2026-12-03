@@ -62,7 +62,7 @@ jobs:
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:test
           test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
           [ "$(stat -c %u "$d/index.html")" = 65532 ]
-          test -z "$(find "$d" -type l)" # no symlinks reach the served volume
+          test -z "$(find "$d" ! -type f ! -type d)" # only files and dirs: what talaan-web#13 accepts
           docker run --rm --entrypoint /bin/sh ui:test -c '! command -v node && ! command -v npm'
       - name: A symlink planted in the image is copied as a plain file, never as a link (LOW-2)
         run: |
@@ -70,6 +70,8 @@ jobs:
           d="$(mktemp -d)" && chmod 0777 "$d"
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:evil
           [ ! -L "$d/leak" ] && [ -f "$d/leak" ]
+      - name: The image itself holds only files and directories under /ui
+        run: docker run --rm --entrypoint /bin/sh ui:test -c 'test -z "$(find /ui ! -type f ! -type d)"'
 
   real-server:
     # The UI against a real Talaan with the demo seed (e2e/seed). Until Talaan serves /ui/api
