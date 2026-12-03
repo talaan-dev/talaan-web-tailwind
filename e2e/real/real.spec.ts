@@ -121,3 +121,13 @@ test('the server sends the agreed headers on /ui/api', async ({ request }) => {
   expect(r.headers()['access-control-allow-origin']).toBeUndefined()
   expect((await r.json()).type).toBe('urn:talaan:problem:no-session')
 })
+
+test('an ordinary user gets the org chart as of now: no scrubber, no 403', async ({ page }) => {
+  const refused: string[] = []
+  page.on('response', (res) => res.url().includes('/ui/api/') && res.status() === 403 && refused.push(new URL(res.url()).pathname))
+  await signIn(page, 'carla', PW, '/ui/org')
+  await expect(page.getByRole('treeitem', { name: /Paolo Garcia/ })).toBeVisible()
+  await expect(page.getByLabel('Show the org as of')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(refused).toEqual([])
+})

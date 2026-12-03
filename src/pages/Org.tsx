@@ -4,9 +4,13 @@ import { Empty, gate } from '@/components/States'
 import { Scrubber } from '@/components/Scrubber'
 import { describe, namesOf } from '@/lib/describe'
 import { useProfile } from '@/lib/profile'
-import { useEvents, usePeople, useTimeline } from '@/lib/queries'
+import { useCanReadFeed, useEvents, useMe, usePeople, useTimeline } from '@/lib/queries'
 
 export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq: number | null) => void }) {
+  // Time travel needs the change feed, which only directory managers and the configured admin may
+  // read (Kyle, 0.6.0). Everyone else gets the org as of now; per-reader history comes in 0.7.0.
+  const mq = useMe()
+  const canTravel = useCanReadFeed()
   const tq = useTimeline()
   const eq = useEvents()
   const timeline = tq.data
@@ -14,7 +18,7 @@ export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq:
   const events = useMemo(() => [...(eventsDesc ?? [])].reverse(), [eventsDesc])
   const names = useMemo(() => namesOf(events), [events])
   // Ask for the requested point at once (no flash of today's org while the timeline loads); clamp when known.
-  const seq = asOf == null ? null : timeline ? Math.max(timeline.first.seq, Math.min(asOf, timeline.head.seq)) : asOf
+  const seq = asOf == null || !canTravel ? null : timeline ? Math.max(timeline.first.seq, Math.min(asOf, timeline.head.seq)) : asOf
   const pq = usePeople(seq)
   const people = pq.data
   const nowPeople = usePeople().data
@@ -22,9 +26,9 @@ export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq:
   const { open } = useProfile()
   const past = seq != null
 
-  const blocked = gate('the org', tq, eq, pq)
-  if (blocked || !timeline || !people) return blocked
-  const shown = seq ?? timeline.head.seq
+  const blocked = canTravel ? gate('the org', mq, tq, eq, pq) : gate('the org', mq, pq)
+  if (blocked || !people || (canTravel && !timeline)) return blocked
+  const shown = seq ?? timeline?.head.seq ?? 0
   const describeAt = (s: number) => {
     const e = events.find((x) => x.seq === s)
     return e ? describe(e, events, names) : ''
@@ -34,7 +38,7 @@ export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq:
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-3 md:px-6">
         <h1 className="text-2xl font-semibold">Who reports to whom</h1>
         <p className="text-sm text-muted-foreground">
-          <span className="tabular">{people.length}</span> people · drag to pan, scroll to zoom, arrow keys to move
+          <span className="tabular">{people.length}</span> people{!canTravel && ' now'} · drag to pan, scroll to zoom, arrow keys to move
         </p>
       </div>
       {past && (
@@ -51,7 +55,7 @@ export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq:
           </Empty>
         </div>
       )}
-      <Scrubber timeline={timeline} events={events} seq={shown} onChange={setAsOf} describeAt={describeAt} />
+      {canTravel && timeline && <Scrubber timeline={timeline} events={events} seq={shown} onChange={setAsOf} describeAt={describeAt} />}
     </div>
   )
 }
