@@ -3,13 +3,17 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). It is versioned independently of Talaan;
-the Talaan Helm chart will pin a compatible release (planned for the chart that ships with Talaan 0.6.0).
+Talaan's Helm chart pins a compatible release by tag and digest (`web.uiImage`, planned for
+chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
-- Clickable prototype on mock data (no server needed):
+- The modern web UI, served by Talaan at `/ui` (Talaan 0.6.0 or later); a mock mode runs it
+  without a server for development:
   - Org view ("Who reports to whom") built from the `manager` attribute: pan, zoom, fit,
     expand and collapse, and full keyboard navigation (tree semantics).
   - Time scrubber: shows the org as of any change in the log. People who joined later disappear,
@@ -52,8 +56,7 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   once they've changed it.
 - Reset someone else's password from their profile, if the access rules allow you to (admins, or
   a delegated helpdesk): a confirm step naming the person, a generated (or typed) temporary
-  password checked against the live policy, shown once with a Copy button and never kept. A
-  "choose a new password at the next sign-in" option appears once the server supports it.
+  password checked against the live policy, shown once with a Copy button and never kept.
 - Development proxy: `VITE_API=http npm run dev` forwards `/ui/api` to `TALAAN_URL`.
 - Container image for Talaan's chart: static files only, non-root (65532), linux/amd64 and
   linux/arm64, published from `v*` tags with an SBOM and a build provenance attestation.
@@ -62,9 +65,12 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   served volume can point at Talaan's own files.
 - CI actions are pinned by commit SHA.
 - Real-server end-to-end tests: CI starts Talaan, seeds a demo directory with history over LDAP
-  (`e2e/seed`, reusable by other Talaan tests) and runs the UI against it once Talaan serves
-  `/ui/api`. Until then the job seeds, probes and skips.
+  (`e2e/seed`, reusable by other Talaan tests) and runs the UI against it when the Talaan image
+  serves `/ui/api` (Talaan 0.6.0 or later); with an older image it seeds, probes and skips.
 - Tests: unit (Vitest) and end-to-end (Playwright) with axe accessibility checks and a strict-CSP
   test server.
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.
 - Docs: design plan (`docs/DESIGN.md`) and API needs (`docs/API-NEEDS.md`).
+
+[Unreleased]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/talaan-dev/talaan-web-tailwind/releases/tag/v0.1.0

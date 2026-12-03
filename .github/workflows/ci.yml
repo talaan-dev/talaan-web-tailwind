@@ -30,6 +30,17 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - run: npm run build
+      - name: Release notes render (dummy digest) for review before a tag
+        run: |
+          v="$(node -p 'require("./package.json").version')"
+          node scripts/release-notes.mjs "v$v" "sha256:$(printf '%064d' 0)" > "$RUNNER_TEMP/notes.md"
+          # errexit ignores a "! cmd" that isn't last, so assert with if (Kyle)
+          if grep -qE '^\[[^]]+\]: ' "$RUNNER_TEMP/notes.md"; then echo "link definitions leaked into the notes"; exit 1; fi
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: The verify command in the notes uses flags gh supports
+        run: |
+          h="$(gh attestation verify --help)"
+          for f in --repo --signer-workflow; do grep -q -- "$f" <<<"$h" || { echo "gh lacks $f"; exit 1; }; done
       - name: The production bundle talks to Talaan, not the mock
         run: "! grep -rlE 'Old-password-1|mock-csrf' dist/"
       - name: No inline scripts or styles in the build (CSP)
@@ -58,18 +69,22 @@ jobs:
       - name: Runs as 65532 and copies the UI into /assets
         run: |
           [ "$(docker image inspect ui:test --format '{{.Config.User}}')" = "65532:65532" ]
-          d="$(mktemp -d)" && chmod 0777 "$d"
+          d="$(mktemp -d)"
+          chmod 0777 "$d"
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:test
-          test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
+          test -f "$d/index.html"
+          ls "$d/assets" | grep -q '\.js$'
           [ "$(stat -c %u "$d/index.html")" = 65532 ]
           test -z "$(find "$d" ! -type f ! -type d)" # only files and dirs: what talaan-web#13 accepts
           docker run --rm --entrypoint /bin/sh ui:test -c '! command -v node && ! command -v npm'
       - name: A symlink planted in the image is copied as a plain file, never as a link (LOW-2)
         run: |
           printf 'FROM ui:test\nUSER 0\nRUN ln -s /etc/hostname /ui/leak\nUSER 65532\n' | docker build -q -t ui:evil - >/dev/null
-          d="$(mktemp -d)" && chmod 0777 "$d"
+          d="$(mktemp -d)"
+          chmod 0777 "$d"
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:evil
-          [ ! -L "$d/leak" ] && [ -f "$d/leak" ]
+          [ ! -L "$d/leak" ] # copied as a plain file, never as a link
+          [ -f "$d/leak" ]
       - name: The image itself holds only files and directories under /ui
         run: docker run --rm --entrypoint /bin/sh ui:test -c 'test -z "$(find /ui ! -type f ! -type d)"'
 
@@ -78,7 +93,8 @@ jobs:
     # (0.6.0) it seeds, probes and skips with a notice, so wiring day is a TALAAN_IMAGE bump.
     runs-on: ubuntu-latest
     env:
-      TALAAN_IMAGE: ghcr.io/talaan-dev/talaan:0.5.0 # switch to the 0.6.0 image when it exists
+      # By digest; switch to the 0.6.0 image (tag@digest) when it exists.
+      TALAAN_IMAGE: ghcr.io/talaan-dev/talaan:0.5.0@sha256:f636650227e1b9ba7871ed766cbd26a7ffe0b0a6dc8844ed638a188819c93134
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,7 +108,8 @@ jobs:
         run: |
           pw="$(openssl rand -hex 24)"
           echo "::add-mask::$pw"
-          printf '%s' "$pw" > "$RUNNER_TEMP/admin-pw" && chmod 600 "$RUNNER_TEMP/admin-pw"
+          printf '%s' "$pw" > "$RUNNER_TEMP/admin-pw"
+          chmod 600 "$RUNNER_TEMP/admin-pw"
           docker run -d --name talaan -p 127.0.0.1:3389:3389 -p 127.0.0.1:8080:8080 \
             -e TALAAN_ADMIN_PASSWORD="$pw" -e TALAAN_CONFIG=/etc/talaan/talaan.toml \
             --tmpfs /var/lib/talaan:rw,uid=65532,gid=65532,mode=0700 \

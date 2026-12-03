@@ -1,5 +1,5 @@
 name: release
-# Publishes ghcr.io/talaan-dev/talaan-web-tailwind only for a v* tag, never on a branch push.
+# Publishes ghcr.io/talaan-dev/talaan-web-tailwind only for a v* tag on a commit of main.
 on:
   push:
     tags: ["v*"]
@@ -13,6 +13,8 @@ jobs:
       packages: write # push to GHCR
       id-token: write # sign the provenance attestation
       attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     env:
       IMAGE: ghcr.io/talaan-dev/talaan-web-tailwind
     steps:
@@ -23,6 +25,18 @@ jobs:
         run: |
           v="$(node -p 'require("./package.json").version')"
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != package.json $v"; exit 1; }
+      - name: The tagged commit is on main
+        run: |
+          git fetch -q --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || { echo "$GITHUB_SHA is not on main"; exit 1; }
+      # A re-run would push the tag again with a new digest: refuse once a release exists.
+      - name: No release exists for this tag yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A release for $GITHUB_REF_NAME already exists: fix forward by hand, don't re-run."; exit 1
+          fi
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -34,6 +48,7 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: type=semver,pattern={{version}}
+          flavor: latest=false # only the exact version: the chart pins tag + digest
           labels: |
             org.opencontainers.image.title=talaan-web-tailwind
             org.opencontainers.image.description=Static files of Talaan's optional Tailwind web UI, copied by an initContainer
@@ -49,9 +64,11 @@ jobs:
       - name: Runs as 65532, read-only, copies the UI, no node inside
         run: |
           [ "$(docker image inspect ui:check --format '{{.Config.User}}')" = "65532:65532" ]
-          d="$(mktemp -d)" && chmod 0777 "$d"
+          d="$(mktemp -d)"
+          chmod 0777 "$d"
           docker run --rm --read-only --cap-drop ALL -v "$d:/assets" ui:check
-          test -f "$d/index.html" && ls "$d/assets" | grep -q '\.js$'
+          test -f "$d/index.html"
+          ls "$d/assets" | grep -q '\.js$'
           test -z "$(find "$d" ! -type f ! -type d)" # only files and dirs, as talaan-web#13 requires (LOW-2)
           docker run --rm --entrypoint /bin/sh ui:check -c '! command -v node && ! command -v npm'
       - id: push
@@ -70,7 +87,31 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+
+  # Only this job can write to the repository, and it runs no build or third-party action: it
+  # creates the GitHub release whose notes carry the digest the chart needs. If it fails, don't
+  # re-run `image` (a rebuild re-pushes the tag with another digest): re-run just this job, or fix
+  # forward with `node scripts/release-notes.mjs <tag> <digest>` and `gh release create` by hand.
+  release:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      IMAGE: ghcr.io/talaan-dev/talaan-web-tailwind
+      DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: GitHub release with the image digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-notes.mjs "$GITHUB_REF_NAME" "$DIGEST" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "talaan-web-tailwind ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
       - name: Digest for the chart and the deploy
         run: |
-          echo "### ${IMAGE}@${{ steps.push.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Verify: gh attestation verify oci://${IMAGE}@${{ steps.push.outputs.digest }} --owner talaan-dev" >> "$GITHUB_STEP_SUMMARY"
+          echo "### ${IMAGE}@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Verify: gh attestation verify --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/release.yml oci://${IMAGE}@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
