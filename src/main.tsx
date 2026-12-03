@@ -4,7 +4,7 @@ import './index.css'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { setNonce } from 'get-nonce'
-import { MotionConfig } from 'motion/react'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { applyTheme, readPref } from '@/lib/theme'
@@ -19,6 +19,8 @@ applyTheme(readPref()) // before first paint, without an inline script
 
 import { ApiError } from '@/api'
 // Queries (GETs) retry once on network or 5xx errors; a 4xx won't change by asking again. Mutations never retry.
+const loadMotionFeatures = () => import('@/lib/motion-features').then((r) => r.default)
+
 const queries = new QueryClient({
   defaultOptions: {
     queries: { staleTime: 30_000, retry: (n, err) => n < 1 && !(err instanceof ApiError && err.status < 500) },
@@ -30,11 +32,14 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
       <MotionConfig reducedMotion="user">
-        <ToastProvider>
-          <ProfileProvider>
-            <RouterProvider router={router} />
-          </ProfileProvider>
-        </ToastProvider>
+        {/* strict: a full `motion.*` component anywhere would throw, so the bundle stays small. */}
+        <LazyMotion features={loadMotionFeatures} strict>
+          <ToastProvider>
+            <ProfileProvider>
+              <RouterProvider router={router} />
+            </ProfileProvider>
+          </ToastProvider>
+        </LazyMotion>
       </MotionConfig>
     </QueryClientProvider>
   </StrictMode>,

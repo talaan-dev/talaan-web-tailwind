@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { History } from 'lucide-react'
 import { first, type Entry } from '@/api'
 import { AdminReset } from '@/components/AdminReset'
@@ -102,9 +102,9 @@ export function ProfileSheet() {
         ) : entry ? (
           <>
             <SheetHeader className="gap-3">
-              <motion.span layoutId={`avatar-${entry.dn}`} className="w-fit">
+              <m.span layoutId={`avatar-${entry.dn}`} className="w-fit">
                 <Avatar name={first(entry, 'cn')} className="size-16 text-xl" />
-              </motion.span>
+              </m.span>
               <div>
                 <SheetTitle className="font-heading text-2xl">{first(entry, 'cn')}</SheetTitle>
                 <SheetDescription>{first(entry, 'title')}</SheetDescription>
