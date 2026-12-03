@@ -26,7 +26,9 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [mustChange, setMustChange] = useState(true)
+  // Unchecked in 0.6.0 (Kyle): measured in talaan-e2e#8, nslcd refuses a marked user and SSSD lets
+  // them in silently, so neither prompts. Checked by default comes with 0.7.0.
+  const [mustChange, setMustChange] = useState(false)
   const ids = { pw: useId(), rules: useId(), shown: useId() }
   const rules = policy ? policyRules(policy, forbidden) : []
 
@@ -36,7 +38,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
     setPw('')
     setError(null)
     setCopied(false)
-    setMustChange(true)
+    setMustChange(false)
   }
 
   function regenerate() {
@@ -149,10 +151,23 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                 {error && <p id={`${ids.pw}-err`} role="alert" className="text-sm text-destructive">{error}</p>}
                 {/* Only when the server supports it (a /me feature flag): never offered as a promise it can't keep. */}
                 {offerMustChange && (
-                  <label className="flex items-center gap-2 pt-1 text-sm">
-                    <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} className="size-4 accent-primary" />
-                    Make {firstName} choose a new password at the next sign-in
-                  </label>
+                  <div className="pt-1">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={mustChange}
+                        onChange={(e) => setMustChange(e.target.checked)}
+                        aria-describedby={`${ids.pw}-mc-hint`}
+                        className="size-4 accent-primary"
+                      />
+                      Make {firstName} choose a new password at the next sign-in
+                    </label>
+                    {/* Kyle's final wording, from Carl's client test (talaan-e2e#8). */}
+                    <p id={`${ids.pw}-mc-hint`} className="mt-1 ml-6 text-xs text-muted-foreground">
+                      Turn on for people who sign in through this web UI. Some Linux sign-in setups (nslcd) can't log the
+                      person in until they change their password here; SSSD lets them in without asking.
+                    </p>
+                  </div>
                 )}
               </div>
               <DialogFooter>
