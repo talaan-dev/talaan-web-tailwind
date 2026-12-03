@@ -6,10 +6,12 @@ import { ApiError, PROBLEM } from './types'
 let stub: Awaited<ReturnType<typeof startStub>>
 let inits: RequestInit[]
 let noSession: ReturnType<typeof vi.fn<(next: string) => void>>
+let changeRequired: ReturnType<typeof vi.fn<() => void>>
 const client = () =>
   createHttpApi({
     base: stub.base,
     onNoSession: noSession,
+    onChangeRequired: changeRequired,
     fetch: (input, init) => (inits.push(init!), fetch(input, init)),
   })
 const rejects = async (p: Promise<unknown>) => {
@@ -25,6 +27,7 @@ beforeEach(async () => {
   stub = await startStub()
   inits = []
   noSession = vi.fn<(next: string) => void>()
+  changeRequired = vi.fn<() => void>()
 })
 afterEach(() => stub.close())
 
@@ -160,6 +163,18 @@ describe('http client against the stub', () => {
     await api.login({ username: 'maria', password: 'Old-password-1' })
     expect((await api.rights('uid=carla,ou=people,dc=example,dc=org')).reset_password).toBe(true)
     expect(stub.seen.at(-1)!.path).toBe('/ui/api/rights?dn=uid%3Dcarla%2Cou%3Dpeople%2Cdc%3Dexample%2Cdc%3Dorg')
+  })
+
+  it('must change at next login: sign-in says so, other calls send you to the form, the change lifts it', async () => {
+    stub.setPending(true)
+    const api = client()
+    expect(await api.login({ username: 'maria', password: 'Old-password-1' })).toEqual({ mustChange: true })
+    expect((await rejects(api.search())).type).toBe(PROBLEM.passwordChangeRequired)
+    expect(changeRequired).toHaveBeenCalledTimes(1)
+    expect(noSession).not.toHaveBeenCalled()
+    await api.passwordPolicy() // allowed while pending
+    await api.changePassword({ current: 'Old-password-1', new: 'Bright-river-42' })
+    expect(await api.search()).toHaveLength(14)
   })
 
   it('not clustered is a typed 404', async () => {

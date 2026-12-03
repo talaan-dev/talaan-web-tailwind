@@ -1,6 +1,7 @@
 import { Check, Circle } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { api, ApiError, forbiddenValues, passwordSchema, policyRules, PROBLEM, usingMock } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,6 +22,8 @@ export function PasswordPage() {
   const me = mq.data
   const policy = polq.data
   const toast = useToast()
+  const queries = useQueryClient()
+  const navigate = useNavigate()
   const [v, setV] = useState(empty)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [banner, setBanner] = useState<{ text: string; until?: number } | null>(null)
@@ -61,6 +64,10 @@ export function PasswordPage() {
       setV(empty)
       setBanner(null)
       toast('Password changed')
+      // The server lifts a pending 'must change' with this; refresh /me so the menu comes back.
+      const wasPending = me?.must_change_password === true
+      await queries.invalidateQueries({ queryKey: ['me'] })
+      if (wasPending) navigate({ to: '/org' })
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
       if (!(err instanceof ApiError)) throw err
@@ -96,6 +103,11 @@ export function PasswordPage() {
   return (
     <div className="mx-auto w-full max-w-lg p-4 md:p-6">
       <h1 className="mb-1 text-2xl font-semibold">Change password</h1>
+      {me.must_change_password && (
+        <p role="status" className="mb-4 rounded-md bg-narra-soft px-3 py-2.5 text-sm text-foreground">
+          Choose a new password to continue. Your password was reset, so the rest of Talaan opens once you've changed it.
+        </p>
+      )}
       <p className="mb-5 text-sm text-muted-foreground">You'll stay signed in here. Other browsers and devices will be signed out.</p>
       {banner && (
         <p role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">

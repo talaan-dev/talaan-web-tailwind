@@ -17,6 +17,7 @@ export async function startStub() {
   let csrf = token()
   let wrong = 0
   let failNext: number | null = null // force one status, e.g. 503, for retry tests
+  let pending = false // a reset with must_change (core#27)
 
   const json = (res: ServerResponse, status: number, body?: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(body === undefined ? undefined : JSON.stringify(body))
@@ -46,9 +47,11 @@ export async function startStub() {
         return problem(res, 401, PROBLEM.invalidCredentials, "That username and password don't match.")
       session = true
       csrf = token()
-      return json(res, 204)
+      return pending ? json(res, 200, { csrf, must_change_password: true }) : json(res, 204)
     }
     if (!session) return problem(res, 401, PROBLEM.noSession, 'Sign in again.')
+    const exempt = ['GET /ui/api/me', 'GET /ui/api/password/policy', 'POST /ui/api/password', 'DELETE /ui/api/session']
+    if (pending && !exempt.includes(ep)) return problem(res, 403, PROBLEM.passwordChangeRequired, 'Change your password first.')
     const head = LOG.length
     const asOf = url.searchParams.has('asOf') ? Number(url.searchParams.get('asOf')) : head
     switch (ep) {
@@ -68,6 +71,7 @@ export async function startStub() {
         if (body?.current !== 'Old-password-1') return (wrong++, problem(res, 403, PROBLEM.wrongCurrent, "That's not your current password."))
         if (String(body?.new ?? '').length < 12) return problem(res, 422, PROBLEM.policy, 'Use at least 12 characters.')
         csrf = token()
+        pending = false // the change lifts a pending 'must change'
         return json(res, 204)
       case 'GET /ui/api/rights':
         {
@@ -88,6 +92,7 @@ export async function startStub() {
     seen,
     failNextWith: (s: number) => void (failNext = s),
     rotateCsrf: () => void (csrf = token()), // as if the cookie were reissued elsewhere
+    setPending: (p: boolean) => void (pending = p),
     close: () => new Promise<void>((r) => server.close(() => r())),
   }
 }

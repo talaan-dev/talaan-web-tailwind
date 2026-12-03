@@ -45,6 +45,8 @@ export type Me = {
   /** admin: a directory manager (admin views). configured_admin: the configured admin only
    *  (Cluster, unlock, disable, backup, config): gate those on it, never on admin. */
   can: { admin: boolean; configured_admin: boolean; sections: Section[]; write: Writable }
+  /** True after an admin reset with must_change: only Me and Change password work until it's done. */
+  must_change_password?: boolean
   /** Server features the UI may offer; absent means no. */
   features?: { must_change_at_next_login?: boolean }
 }
@@ -74,6 +76,7 @@ export const PROBLEM = {
   csrf: 'urn:talaan:problem:csrf', // 403: missing or wrong X-CSRF-Token, or a cross-site request
   wrongCurrent: 'urn:talaan:problem:wrong-current-password', // 403
   forbidden: 'urn:talaan:problem:forbidden', // 403: the access rules don't allow it (e.g. a reset by a non-admin)
+  passwordChangeRequired: 'urn:talaan:problem:password-change-required', // 403 while 'must change' is pending
   policy: 'urn:talaan:problem:password-policy', // 422, detail says which rule
   // 429 + Retry-After, for throttling AND lockout: core deliberately doesn't reveal which (Carl).
   throttled: 'urn:talaan:problem:throttled',

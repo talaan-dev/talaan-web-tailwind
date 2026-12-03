@@ -315,6 +315,19 @@ test('an ordinary user gets the org chart as of now, without the scrubber or any
   expect([...refused, ...forbidden]).toEqual([])
 })
 
+test('must change at next login: only Change password until it is done, then everything comes back', async ({ page }) => {
+  await page.goto('/ui/org?pending=1')
+  await expect(page).toHaveURL(/\/ui\/me\/password/)
+  await expect(page.getByRole('status').filter({ hasText: 'Choose a new password to continue.' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Me'])
+  await page.getByLabel('Current password').fill('Old-password-1')
+  await page.getByLabel('New password', { exact: true }).fill('Bright-river-42')
+  await page.getByLabel('Type the new password again').fill('Bright-river-42')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page).toHaveURL(/\/ui\/org/)
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['People', 'Groups', 'Org', 'History', 'Me'])
+})
+
 test('an ordinary user typing People, Groups or History gets "not available", with no 403', async ({ page }) => {
   const refused: string[] = []
   page.on('response', (r) => r.status() === 403 && refused.push(r.url()))

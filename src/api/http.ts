@@ -39,6 +39,7 @@ type Opts = {
   base?: string // tests point this at the stub server; the app uses same-origin relative URLs
   fetch?: typeof fetch
   onNoSession?: (next: string) => void
+  onChangeRequired?: () => void
 }
 
 export function createHttpApi(opts: Opts = {}) {
@@ -46,6 +47,9 @@ export function createHttpApi(opts: Opts = {}) {
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
   const onNoSession =
     opts.onNoSession ?? ((next: string) => location.pathname !== '/ui/login' && location.assign(`/ui/login?next=${encodeURIComponent(next)}`))
+  // A pending 'must change' sends you to the form (a fixed internal path: no redirect to abuse).
+  const onChangeRequired =
+    opts.onChangeRequired ?? (() => location.pathname !== '/ui/me/password' && location.assign('/ui/me/password'))
   let csrf: string | null = null // memory only: never stored
 
   // No retries in here: a POST that failed may still have happened. Queries retry in the QueryClient, GETs only.
@@ -94,6 +98,7 @@ export function createHttpApi(opts: Opts = {}) {
       csrf = null
       onNoSession(typeof location === 'undefined' ? '/ui/' : safeNext(location.pathname + location.search))
     }
+    if (err.type === PROBLEM.passwordChangeRequired) onChangeRequired()
     throw err
   }
 
@@ -101,9 +106,12 @@ export function createHttpApi(opts: Opts = {}) {
     call<Entry[]>('GET /ui/api/search', { query: { filter, asOf }, signal })
 
   return {
-    async login(body: { username: string; password: string }): Promise<void> {
+    /** Resolves to whether the user must choose a new password before anything else. */
+    async login(body: { username: string; password: string }): Promise<{ mustChange: boolean }> {
       csrf = null
-      await afterCookieReissue(await call<unknown>('POST /ui/api/session', { body }))
+      const res = await call<{ csrf?: string; must_change_password?: boolean } | undefined>('POST /ui/api/session', { body })
+      await afterCookieReissue(res)
+      return { mustChange: res?.must_change_password === true }
     },
     /** A write like any other: a stale token (password changed in another tab) gets one refresh and
      *  retry. The token is forgotten only once the session is really gone; on failure it throws, so

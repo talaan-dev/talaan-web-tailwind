@@ -45,6 +45,11 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   5xx errors. The CSRF token follows the session cookie and is picked up again after sign-in and
   after a password change. A contract test keeps the client and `docs/API-NEEDS.md` in step.
 - Sign-in page and sign out. Signing out ends the session in this browser.
+- Must change at next login (with Talaan 0.6.0): resetting someone's password offers "Make
+  <name> choose a new password at the next sign-in", unchecked, shown only when the server
+  supports it, with a hint about Linux sign-in. A person whose password was reset that way lands
+  on "Choose a new password to continue" right after signing in, and the rest of the UI opens
+  once they've changed it.
 - Reset someone else's password from their profile, if the access rules allow you to (admins, or
   a delegated helpdesk): a confirm step naming the person, a generated (or typed) temporary
   password checked against the live policy, shown once with a Copy button and never kept. A

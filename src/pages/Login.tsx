@@ -27,10 +27,11 @@ export function LoginPage() {
     setBusy(true)
     setError(null)
     try {
-      await api.login(r.data)
+      const { mustChange } = await api.login(r.data)
       queries.clear() // nothing from a previous user survives a sign-in
       // Router navigation (pushState) only: a safeNext path can never become javascript: or another origin.
-      router.history.push(safeNext(new URLSearchParams(location.search).get('next')))
+      // A pending 'must change' comes first; otherwise back to where you were going (safe paths only).
+      router.history.push(mustChange ? '/ui/me/password' : safeNext(new URLSearchParams(location.search).get('next')))
     } catch (err) {
       if (!(err instanceof ApiError)) throw err
       ;(e.target as HTMLFormElement).password.value = ''

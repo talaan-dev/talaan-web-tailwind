@@ -42,9 +42,9 @@ Writes require `X-CSRF-Token` and a same-origin `Origin`/`Sec-Fetch-Site` check.
 
 | Method + path | Purpose | Notes |
 |---|---|---|
-| `POST /ui/api/session` `{username,password}` | log in | sets the cookie; answers `200 {csrf}` (see CSRF token rotation); errors per the table below |
+| `POST /ui/api/session` `{username,password}` | log in | sets the cookie; answers `200 {csrf}` (see CSRF token rotation); errors per the table below; the answer also carries `must_change_password` (core#27): when true the UI goes straight to Change password |
 | `DELETE /ui/api/session` | log out | clears the cookie |
-| `GET /ui/api/me` | whoami + capabilities | `{dn, attributes, csrf, can: {admin, configured_admin, sections[], write}}`, plus `features` when the server supports them. `can.admin` is true for a directory manager (admin views); `can.configured_admin` only for the configured admin, and gates Cluster, unlock, disable, backup and config (never `can.admin`). `sections` follow the "Who is an admin" rule below |
+| `GET /ui/api/me` | whoami + capabilities | `{dn, attributes, csrf, can: {admin, configured_admin, sections[], write}}`, plus `features` when the server supports them. `can.admin` is true for a directory manager (admin views); `can.configured_admin` only for the configured admin, and gates Cluster, unlock, disable, backup and config (never `can.admin`). `sections` follow the "Who is an admin" rule below. While a reset's "must change" is pending: `must_change_password: true`, sections `["me"]`, write `"nothing"`, and attributes limited to `uid`, `cn`, `mail` (for the checklist) |
 | `GET /ui/api/search?…&asOf=` | same as /api/v1/search | org tree = `(manager=*)` + people, `attrs=cn,title,manager,mail,…` |
 | `GET /ui/api/history?dn=` | same as /api/v1/history | the per-person timeline |
 | `GET /ui/api/events?after&limit` | same as /api/v1/events | History page and scrubber tick marks; directory managers and the configured admin |
@@ -102,6 +102,7 @@ things (an expired session and a wrong password must not look alike).
 | Wrong username or password at sign-in | 401 | `urn:talaan:problem:invalid-credentials` | error above the sign-in form; never says which one was wrong |
 | Missing or wrong `X-CSRF-Token`, or a cross-site `Origin` / `Sec-Fetch-Site` | 403 | `urn:talaan:problem:csrf` | refresh the token from `/me` and retry the write once. **Server guarantee: a write refused with this type was not applied** (checked before anything runs) |
 | Not allowed by the access rules (e.g. a reset by a non-admin) | 403 | `urn:talaan:problem:forbidden` | "You don't have permission to do that." |
+| A reset's "must change" is pending: everything but `/me`, the policy, `POST /password` and sign-out | 403 | `urn:talaan:problem:password-change-required` | go to Change password (no error page) |
 | Wrong current password (counts toward lockout) | 403 | `urn:talaan:problem:wrong-current-password` | error on the Current password field |
 | New password fails the server's policy | 422 | `urn:talaan:problem:password-policy` | shows the server's `detail` on New password (the server's rule wins over the checklist) |
 | Throttled **or locked**: core reports both as throttled on purpose, so the answer doesn't reveal lockout state (Carl) | 429 + `Retry-After` | `urn:talaan:problem:throttled` | banner with the wait, button disabled; "If it keeps happening, ask an admin." |

@@ -86,6 +86,12 @@ const MOCK_CURRENT = 'Old-password-1'
 
 // Server-side counters the mock keeps, like Talaan's throttle and lockout.
 let csrfIssued = false
+// ?pending previews a user an admin reset with "must change": like core#27, only Me and Change
+// password work (other reads answer 403 password-change-required) until the password is changed.
+let pending = typeof location !== 'undefined' && new URLSearchParams(location.search).has('pending')
+const held = () => {
+  if (pending) throw new ApiError(403, PROBLEM.passwordChangeRequired, 'Change your password first.')
+}
 let wrong = 0
 let throttledUntil = 0
 let lockedUntil = 0
@@ -113,10 +119,11 @@ function whoami(): string {
 const isManager = (dn: string) => dn === ADMIN || dn === ROOT
 
 export const mockApi = {
-  async login(body: { username: string; password: string }): Promise<void> {
+  async login(body: { username: string; password: string }): Promise<{ mustChange: boolean }> {
     await wait(null)
     if (!['maria', 'carla'].includes(body.username) || body.password !== MOCK_CURRENT)
       throw new ApiError(401, PROBLEM.invalidCredentials, 'That username and password don\'t match.')
+    return { mustChange: pending }
   },
   async logout(): Promise<void> {
     csrfIssued = false
@@ -127,7 +134,11 @@ export const mockApi = {
     const dn = whoami()
     const admin = isManager(dn)
     // The configured admin is not an entry in the directory, so it has no profile.
-    const attributes = stateAt(LOG.length).find((x) => x.dn === dn)?.attributes ?? { cn: ['Directory administrator'] }
+    const all = stateAt(LOG.length).find((x) => x.dn === dn)?.attributes ?? { cn: ['Directory administrator'] }
+    // While a change is pending, only uid / cn / mail (asked of Carl: the checklist needs them).
+    const attributes = pending ? { uid: all.uid ?? [], cn: all.cn ?? [], mail: all.mail ?? [] } : all
+    if (pending)
+      return wait({ dn, attributes, csrf: 'mock-csrf', must_change_password: true, can: { admin: false, configured_admin: false, sections: ['me'], write: 'nothing' } })
     return wait({
       dn,
       attributes,
@@ -146,13 +157,16 @@ export const mockApi = {
     })
   },
   async search(o: { asOf?: number } = {}): Promise<Entry[]> {
+    held()
     boom('search')
     return wait(stateAt(o.asOf ?? LOG.length))
   },
   async groups(o: { asOf?: number } = {}): Promise<Entry[]> {
+    held()
     return wait(groupsAt(o.asOf ?? LOG.length))
   },
   async rights(dn: string): Promise<Rights> {
+    held()
     const admin = isManager(whoami())
     const self = dn === whoami()
     return wait({
@@ -165,12 +179,14 @@ export const mockApi = {
     } satisfies Rights)
   },
   async reset(body: { dn: string; new: string; must_change?: boolean }): Promise<void> {
+    held()
     await wait(null)
     if (!csrfIssued) throw new ApiError(403, PROBLEM.csrf, 'Your session token is missing. Reload the page and try again.')
     if (!isManager(whoami()) && !helpdesk()) throw new ApiError(403, PROBLEM.forbidden, "You don't have permission to reset this password.")
     if (body.new.length < POLICY.min_length) throw new ApiError(422, PROBLEM.policy, `Use at least ${POLICY.min_length} characters.`)
   },
   async cluster(): Promise<ClusterStatus> {
+    held()
     if (whoami() !== ROOT) throw new ApiError(403, PROBLEM.forbidden, 'Only the configured administrator can see the cluster.')
     // ?cluster=none previews a single server.
     if (new URLSearchParams(location.search).get('cluster') === 'none')
@@ -178,15 +194,18 @@ export const mockApi = {
     return wait({ ...CLUSTER, last_applied: LOG.length })
   },
   async history(dn: string): Promise<DirEvent[]> {
+    held()
     return wait(LOG.filter((e) => e.dn === dn))
   },
   async events(): Promise<DirEvent[]> {
+    held()
     boom('events')
     // Like the server: the change feed is for directory managers and the configured admin.
     if (!isManager(whoami())) throw new ApiError(403, PROBLEM.forbidden, 'Only directory managers can read the change feed.')
     return wait([...LOG].reverse())
   },
   async timeline(): Promise<Timeline> {
+    held()
     const f = LOG[0], h = LOG[LOG.length - 1]
     return wait({ first: { seq: f.seq, at_ms: f.at_ms }, head: { seq: h.seq, at_ms: h.at_ms } })
   },
@@ -207,5 +226,6 @@ export const mockApi = {
       throw new ApiError(403, PROBLEM.wrongCurrent, "That's not your current password.")
     }
     wrong = 0
+    pending = false
   },
 } satisfies Api
