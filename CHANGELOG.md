@@ -3,13 +3,17 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). It is versioned independently of Talaan;
-the Talaan Helm chart will pin a compatible release (planned for the chart that ships with Talaan 0.6.0).
+Talaan's Helm chart pins a compatible release by tag and digest (`web.uiImage`, planned for
+chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
-- Clickable prototype on mock data (no server needed):
+- The modern web UI, served by Talaan at `/ui` (Talaan 0.6.0 or later); a mock mode runs it
+  without a server for development:
   - Org view ("Who reports to whom") built from the `manager` attribute: pan, zoom, fit,
     expand and collapse, and full keyboard navigation (tree semantics).
   - Time scrubber: shows the org as of any change in the log. People who joined later disappear,
@@ -68,3 +72,6 @@ the Talaan Helm chart will pin a compatible release (planned for the chart that 
   test server.
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.
 - Docs: design plan (`docs/DESIGN.md`) and API needs (`docs/API-NEEDS.md`).
+
+[Unreleased]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/talaan-dev/talaan-web-tailwind/releases/tag/v0.1.0

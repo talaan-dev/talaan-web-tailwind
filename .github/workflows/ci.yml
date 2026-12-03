@@ -30,6 +30,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - run: npm run build
+      - name: Release notes render (dummy digest) for review before a tag
+        run: |
+          v="$(node -p 'require("./package.json").version')"
+          node scripts/release-notes.mjs "v$v" "sha256:$(printf '%064d' 0)" | tee -a "$GITHUB_STEP_SUMMARY" > /dev/null
       - name: The production bundle talks to Talaan, not the mock
         run: "! grep -rlE 'Old-password-1|mock-csrf' dist/"
       - name: No inline scripts or styles in the build (CSP)

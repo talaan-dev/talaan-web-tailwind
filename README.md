@@ -4,14 +4,18 @@ An optional, modern web UI for [Talaan](https://github.com/talaan-dev/talaan): p
 a who-reports-to-whom org view, and a time scrubber that shows the directory as of any date.
 
 Talaan's default UI stays [talaan-web](https://github.com/talaan-dev/talaan-web) (server-rendered,
-no scripts). This one is a single-page app for people who want a richer experience. It will ship as
-static files that Talaan serves at `/ui` (planned for Talaan 0.6.0: `[web] ui = "tailwind"` and the
-chart's `web.ui`), on the same origin as the API, so the login cookie works with no CORS and no
-tokens in the browser.
+no scripts). This one is a single-page app for people who want a richer experience. It ships as
+static files that Talaan serves at `/ui` (`[web] ui = "tailwind"`, or the chart's `web.ui:
+tailwind`), on the same origin as the API, so the login cookie works with no CORS and no tokens in
+the browser.
 
-> Status: prototype on mock data. It does not talk to a Talaan server yet; nothing is released.
-> The design plan is in [docs/DESIGN.md](docs/DESIGN.md), and what the server must provide is in
-> [docs/API-NEEDS.md](docs/API-NEEDS.md).
+## Compatibility
+
+Requires Talaan 0.6.0 or later. Optional features (e.g. must change at next login) appear only when
+the server advertises them in `/me`. Each release lists its image tag and digest; Talaan's chart
+requires both. After deploying, run the [verify-after-deploy checklist](docs/VERIFY-DEPLOY.md). The
+design plan is in [docs/DESIGN.md](docs/DESIGN.md), and the server contract in
+[docs/API-NEEDS.md](docs/API-NEEDS.md).
 
 ## Stack
 

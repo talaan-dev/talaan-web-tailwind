@@ -9,7 +9,7 @@ jobs:
   image:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # create the GitHub release with the digest notes (this tag-only job only)
       packages: write # push to GHCR
       id-token: write # sign the provenance attestation
       attestations: write
@@ -70,6 +70,17 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+      # After push and attestation: the notes carry the digest the chart needs. If a later step
+      # fails, don't re-run the job (a rebuild re-pushes the tag with another digest): fix forward
+      # with `node scripts/release-notes.mjs <tag> <digest>` and `gh release create` by hand.
+      - name: GitHub release with the image digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          node scripts/release-notes.mjs "$GITHUB_REF_NAME" "$DIGEST" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "talaan-web-tailwind ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md"
       - name: Digest for the chart and the deploy
         run: |
           echo "### ${IMAGE}@${{ steps.push.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
