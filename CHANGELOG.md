@@ -56,8 +56,7 @@ chart 0.7.0 with Talaan 0.6.0).
   once they've changed it.
 - Reset someone else's password from their profile, if the access rules allow you to (admins, or
   a delegated helpdesk): a confirm step naming the person, a generated (or typed) temporary
-  password checked against the live policy, shown once with a Copy button and never kept. A
-  "choose a new password at the next sign-in" option appears once the server supports it.
+  password checked against the live policy, shown once with a Copy button and never kept.
 - Development proxy: `VITE_API=http npm run dev` forwards `/ui/api` to `TALAAN_URL`.
 - Container image for Talaan's chart: static files only, non-root (65532), linux/amd64 and
   linux/arm64, published from `v*` tags with an SBOM and a build provenance attestation.
@@ -66,8 +65,8 @@ chart 0.7.0 with Talaan 0.6.0).
   served volume can point at Talaan's own files.
 - CI actions are pinned by commit SHA.
 - Real-server end-to-end tests: CI starts Talaan, seeds a demo directory with history over LDAP
-  (`e2e/seed`, reusable by other Talaan tests) and runs the UI against it once Talaan serves
-  `/ui/api`. Until then the job seeds, probes and skips.
+  (`e2e/seed`, reusable by other Talaan tests) and runs the UI against it when the Talaan image
+  serves `/ui/api` (Talaan 0.6.0 or later); with an older image it seeds, probes and skips.
 - Tests: unit (Vitest) and end-to-end (Playwright) with axe accessibility checks and a strict-CSP
   test server.
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.
