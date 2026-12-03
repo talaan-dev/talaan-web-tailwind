@@ -62,7 +62,7 @@ export async function startStub() {
       case 'GET /ui/api/history': return json(res, 200, LOG.filter((e) => e.dn === url.searchParams.get('dn')))
       case 'GET /ui/api/events': return json(res, 200, LOG.filter((e) => e.seq > Number(url.searchParams.get('after') ?? 0)))
       case 'GET /ui/api/timeline': return json(res, 200, { first: { seq: 1, at_ms: LOG[0].at_ms }, head: { seq: head, at_ms: LOG[head - 1].at_ms } })
-      case 'GET /ui/api/password/policy': return json(res, 200, { min_length: 12, require_classes: 3, forbid_uid: true })
+      case 'GET /ui/api/password/policy': return json(res, 200, { min_length: 12, max_length: 1024, require_classes: 3, forbid_uid: true })
       case 'POST /ui/api/password':
         if (wrong >= 3) return problem(res, 429, PROBLEM.throttled, 'Too many attempts.', 120)
         if (body?.current !== 'Old-password-1') return (wrong++, problem(res, 403, PROBLEM.wrongCurrent, "That's not your current password."))
