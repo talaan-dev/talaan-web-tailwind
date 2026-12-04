@@ -7,6 +7,10 @@ export default defineConfig({
   testDir: 'e2e/real',
   workers: 1, // the tests change passwords: run them in order against one server
   fullyParallel: false,
-  use: { baseURL: 'http://127.0.0.1:4173', reducedMotion: 'reduce', trace: 'retain-on-failure' },
-  webServer: { command: 'node e2e/serve.mjs', url: 'http://127.0.0.1:4173/ui/', reuseExistingServer: false },
+  // REAL_BASE_URL: Talaan serves the UI itself ([web] ui = "tailwind"), so test it directly (CI);
+  // otherwise serve.mjs serves dist/ and forwards /ui/api to TALAAN_URL (local development).
+  use: { baseURL: process.env.REAL_BASE_URL ?? 'http://127.0.0.1:4173', reducedMotion: 'reduce', trace: 'retain-on-failure' },
+  webServer: process.env.REAL_BASE_URL
+    ? undefined
+    : { command: 'node e2e/serve.mjs', url: 'http://127.0.0.1:4173/ui/', reuseExistingServer: false },
 })

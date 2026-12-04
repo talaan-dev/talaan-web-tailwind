@@ -155,3 +155,33 @@ test("an ordinary user's own history reads in plain sentences", async ({ page })
   await expect(page.getByText('Carla Ramos: now reports to Paolo Garcia')).toBeVisible()
   await expect(page.getByText(/objectClass changed/)).toHaveCount(0)
 })
+
+test('must change at next login: a reset with the box ticked sends the person to Change password first', async ({ page, browser }) => {
+  await signIn(page, 'maria', PW, '/ui/people')
+  await page.getByRole('button', { name: /Ella Flores/ }).click()
+  await page.getByRole('dialog', { name: 'Ella Flores' }).getByRole('button', { name: 'Reset password' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  const box = page.getByLabel('Make Ella choose a new password at the next sign-in') // shown: the server advertises it
+  await expect(box).not.toBeChecked() // unchecked by default in 0.6.0
+  await box.check()
+  const temp = await page.getByLabel('Temporary password').inputValue()
+  await page.getByRole('button', { name: 'Reset password' }).click()
+  await expect(page.getByText('Ella will be asked to choose a new one at the next sign-in.')).toBeVisible()
+
+  const ella = await browser.newPage()
+  await ella.goto('/ui/login?next=' + encodeURIComponent('/ui/org'))
+  await ella.getByLabel('Username').fill('ella')
+  await ella.getByLabel('Password').fill(temp)
+  await ella.getByRole('button', { name: 'Sign in' }).click()
+  await expect(ella).toHaveURL(/\/ui\/me\/password$/) // not /ui/org: the change comes first
+  await expect(ella.getByRole('status').filter({ hasText: 'Choose a new password to continue.' })).toBeVisible()
+  await expect(ella.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Me'])
+  const next = 'Ella-new-pass-2026'
+  await ella.getByLabel('Current password').fill(temp)
+  await ella.getByLabel('New password', { exact: true }).fill(next)
+  await ella.getByLabel('Type the new password again').fill(next)
+  await ella.getByRole('button', { name: 'Change password' }).click()
+  await expect(ella).toHaveURL(/\/ui\/org$/)
+  await expect(ella.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Org', 'Me'])
+  await ella.close()
+})

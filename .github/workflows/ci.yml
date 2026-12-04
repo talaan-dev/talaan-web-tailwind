@@ -89,12 +89,11 @@ jobs:
         run: docker run --rm --entrypoint /bin/sh ui:test -c 'test -z "$(find /ui ! -type f ! -type d)"'
 
   real-server:
-    # The UI against a real Talaan with the demo seed (e2e/seed). Until Talaan serves /ui/api
-    # (0.6.0) it seeds, probes and skips with a notice, so wiring day is a TALAAN_IMAGE bump.
+    # The production build against a real, released Talaan (e2e/seed demo data), with Talaan itself
+    # serving dist/ ([web] ui = "tailwind"): the same path as an install, so the CSP and headers count.
     runs-on: ubuntu-latest
     env:
-      # By digest; switch to the 0.6.0 image (tag@digest) when it exists.
-      TALAAN_IMAGE: ghcr.io/talaan-dev/talaan:0.5.0@sha256:f636650227e1b9ba7871ed766cbd26a7ffe0b0a6dc8844ed638a188819c93134
+      TALAAN_IMAGE: ghcr.io/talaan-dev/talaan:0.6.0@sha256:87fa9aa41086b9f36a556a10ae4f345337c393c20226b72083e4d2cb9ed5544b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,7 +103,8 @@ jobs:
           node-version: 26 # same major as the Dockerfile build stage
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Start Talaan
+      - run: npm run build
+      - name: Start Talaan serving dist/
         run: |
           pw="$(openssl rand -hex 24)"
           echo "::add-mask::$pw"
@@ -112,35 +112,32 @@ jobs:
           chmod 600 "$RUNNER_TEMP/admin-pw"
           docker run -d --name talaan -p 127.0.0.1:3389:3389 -p 127.0.0.1:8080:8080 \
             -e TALAAN_ADMIN_PASSWORD="$pw" -e TALAAN_CONFIG=/etc/talaan/talaan.toml \
+            -e TALAAN_WEB_UI=tailwind -e TALAAN_WEB_ASSETS_DIR=/srv/talaan-ui \
             --tmpfs /var/lib/talaan:rw,uid=65532,gid=65532,mode=0700 \
-            -v "$PWD/e2e/seed/talaan.toml:/etc/talaan/talaan.toml:ro" "$TALAAN_IMAGE"
+            -v "$PWD/e2e/seed/talaan.toml:/etc/talaan/talaan.toml:ro" \
+            -v "$PWD/dist:/srv/talaan-ui:ro" "$TALAAN_IMAGE"
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/livez >/dev/null && exit 0; sleep 1; done
-          docker logs talaan; exit 1
+          docker logs talaan
+          exit 1
       - name: Seed the demo directory over LDAP
         run: |
           sudo apt-get install -y -q ldap-utils >/dev/null
           node e2e/seed/ldif.mjs > "$RUNNER_TEMP/seed.ldif"
           ldapmodify -x -H ldap://127.0.0.1:3389 -D cn=admin,dc=example,dc=org \
             -y "$RUNNER_TEMP/admin-pw" -f "$RUNNER_TEMP/seed.ldif" > /dev/null
-      - id: probe
-        name: Does this Talaan serve /ui/api?
+      - name: Talaan serves the UI and /ui/api as agreed
         run: |
-          body="$(curl -s http://127.0.0.1:8080/ui/api/me)"
-          if printf '%s' "$body" | grep -q 'urn:talaan:problem:no-session'; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::$TALAAN_IMAGE has no /ui/api yet: the real-server e2e is skipped (seed and probe ran)"
-          fi
-      - if: steps.probe.outputs.ready == 'true'
-        run: npm run build
-      - if: steps.probe.outputs.ready == 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.probe.outputs.ready == 'true'
+          curl -s -D - -o /dev/null -H 'Accept: text/html' http://127.0.0.1:8080/ui/org > "$RUNNER_TEMP/h"
+          grep -q '^HTTP/1.1 200' "$RUNNER_TEMP/h"
+          grep -qi "^content-security-policy:.*style-src 'self' 'nonce-" "$RUNNER_TEMP/h"
+          if curl -s -H 'Accept: text/html' http://127.0.0.1:8080/ui/org | grep -q '__CSP_NONCE__'; then echo "nonce not substituted"; exit 1; fi
+          curl -s http://127.0.0.1:8080/ui/api/me | grep -q 'urn:talaan:problem:no-session'
+      - run: npx playwright install --with-deps chromium
+      - name: Real-server e2e (Talaan serves the UI itself)
         # The configured admin signs in for the Cluster page; the password stays masked.
         run: TALAAN_ADMIN_PASSWORD="$(cat "$RUNNER_TEMP/admin-pw")" npm run e2e:real
         env:
-          TALAAN_URL: http://127.0.0.1:8080
+          REAL_BASE_URL: http://127.0.0.1:8080
       - name: Talaan log
         if: failure()
         run: docker logs talaan 2>&1 | tail -200
