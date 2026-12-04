@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { OrgCanvas } from '@/components/OrgCanvas'
-import { Empty, gate } from '@/components/States'
+import { gate } from '@/components/gate'
+import { Empty } from '@/components/States'
 import { Scrubber } from '@/components/Scrubber'
 import { describe, namesOf } from '@/lib/describe'
-import { useProfile } from '@/lib/profile'
+import { useProfile } from '@/lib/use-profile'
 import { useCanReadFeed, useEvents, useMe, usePeople, useTimeline } from '@/lib/queries'
 
 export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq: number | null) => void }) {
