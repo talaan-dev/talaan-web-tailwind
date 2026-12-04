@@ -40,3 +40,12 @@ test('M7: updates can be paused and resumed', async ({ page }) => {
   await page.clock.runFor(11_000)
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible() // resumed: it refreshes again
 })
+
+test('a leaderless cluster shows "No leader right now" in a status region', async ({ page }) => {
+  await page.goto('/ui/cluster?as=root')
+  await expect(page.getByRole('table', { name: 'Cluster members' })).toBeVisible()
+  const leaderStatus = page.getByRole('status').filter({ hasText: /No leader right now/ })
+  await expect(leaderStatus).toHaveCount(0)
+  await page.goto('/ui/cluster?as=root&cluster=leaderless')
+  await expect(leaderStatus).toBeVisible()
+})

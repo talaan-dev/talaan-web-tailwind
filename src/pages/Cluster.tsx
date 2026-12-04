@@ -58,11 +58,17 @@ export function ClusterPage() {
               </div>
             ))}
           </dl>
-          {s.leader == null && (
-            <p role="status" className="mb-4 rounded-md bg-tide-soft px-3 py-2 text-sm text-tide">
-              No leader right now. Reads still work; changes wait until the members elect one.
-            </p>
-          )}
+          {/* Always mounted, text swapped: a live region inserted already filled is often missed. */}
+          <p
+            role="status"
+            className={
+              s.leader == null ? 'mb-4 rounded-md bg-tide-soft px-3 py-2 text-sm text-tide' : 'sr-only'
+            }
+          >
+            {s.leader == null
+              ? 'No leader right now. Reads still work; changes wait until the members elect one.'
+              : ''}
+          </p>
           <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-sm">
               <caption className="sr-only">Cluster members</caption>
