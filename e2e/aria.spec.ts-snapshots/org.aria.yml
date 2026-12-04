@@ -1,0 +1,69 @@
+- link "Skip to content":
+  - /url: "#main"
+- navigation "Main":
+  - text: Talaan
+  - list:
+    - listitem:
+      - link "People":
+        - /url: /ui/people
+    - listitem:
+      - link "Groups":
+        - /url: /ui/groups
+    - listitem:
+      - link "Org":
+        - /url: /ui/org
+    - listitem:
+      - link "History":
+        - /url: /ui/history
+    - listitem:
+      - link "Me":
+        - /url: /ui/me
+- banner:
+  - button "Search people and actions Ctrl K"
+  - 'button "Theme: system. Change theme"'
+  - button "Sign out"
+  - link "Signed in as Maria Santos":
+    - /url: /ui/me
+    - text: ""
+- main:
+  - heading "Who reports to whom" [level=1]
+  - paragraph: /\d+ people · drag to pan, scroll to zoom; arrow keys move through the tree/
+  - tree "Who reports to whom":
+    - treeitem "Maria Santos, Chief executive officer, 3 direct reports" [expanded] [level=1]:
+      - text: Maria Santos Chief executive officer
+      - button "Hide Maria Santos's reports": "3"
+    - treeitem "Ana Cruz, Chief people officer, 2 direct reports" [expanded] [level=2]:
+      - text: Ana Cruz Chief people officer
+      - button "Hide Ana Cruz's reports": "2"
+    - treeitem "Luis Castillo, People partner" [level=3]: Luis Castillo People partner
+    - treeitem "Nina Ocampo, Recruiter" [level=3]: Nina Ocampo Recruiter
+    - treeitem "Jose Reyes, VP engineering, 3 direct reports" [expanded] [level=2]:
+      - text: Jose Reyes VP engineering
+      - button "Hide Jose Reyes's reports": "3"
+    - treeitem "Liza Bautista, Director, platform, 1 direct reports" [expanded] [level=3]:
+      - text: Liza Bautista Director, platform
+      - button "Hide Liza Bautista's reports": "1"
+    - treeitem "Joy Mendoza, Senior backend engineer" [level=4]: Joy Mendoza Senior backend engineer
+    - treeitem "Mark Villanueva, Staff site reliability engineer" [level=3]: Mark Villanueva Staff site reliability engineer
+    - treeitem "Paolo Garcia, Engineering manager, apps, 3 direct reports" [expanded] [level=3]:
+      - text: Paolo Garcia Engineering manager, apps
+      - button "Hide Paolo Garcia's reports": "3"
+    - treeitem "Carla Ramos, Frontend engineer" [level=4]: Carla Ramos Frontend engineer
+    - treeitem "Dan Aquino, Mobile engineer" [level=4]: Dan Aquino Mobile engineer
+    - treeitem "Kai Lim, Frontend engineer" [level=4]: Kai Lim Frontend engineer
+    - treeitem "Ramon Dela Cruz, Finance lead, 1 direct reports" [expanded] [level=2]:
+      - text: Ramon Dela Cruz Finance lead
+      - button "Hide Ramon Dela Cruz's reports": "1"
+    - treeitem "Ella Flores, Accountant" [level=3]: Ella Flores Accountant
+  - button "Zoom in"
+  - button "Zoom out"
+  - button "Fit the whole org"
+  - text: Show the org as of
+  - status: /Now · Nov \d+, \d+, \d+:\d+ AM/
+  - button "Previous change"
+  - slider "Show the org as of": /\d+/
+  - button "Next change" [disabled]
+  - paragraph: "Tip: focus the slider and use ← → to step one change at a time, Home and End to jump to the start or now."
+- heading "Search" [level=2]
+- paragraph: Find a person or run an action
+- status
