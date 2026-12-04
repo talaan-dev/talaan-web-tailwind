@@ -17,7 +17,7 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ### Fixed (accessibility)
 
-- The History scrubber keeps keyboard focus at the first and last change, and "Back to now"
+- The org chart's time scrubber keeps keyboard focus at the first and last change, and "Back to now"
   moves focus to the slider.
 - In Windows high-contrast (forced colours) mode, the focused control gets a visible outline.
 - The org chart's focus ring, its connecting lines and input borders reach 3:1 contrast in
