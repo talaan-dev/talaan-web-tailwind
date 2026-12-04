@@ -4,7 +4,8 @@ import { describe, namesOf } from '@/lib/describe'
 import { normDn } from '@/lib/dn'
 import { rdnValue, when } from '@/lib/format'
 import { useEvents } from '@/lib/queries'
-import { Empty, gate } from '@/components/States'
+import { gate } from '@/components/gate'
+import { Empty } from '@/components/States'
 
 export function HistoryPage() {
   const q = useEvents()

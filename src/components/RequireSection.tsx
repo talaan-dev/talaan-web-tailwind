@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { Section } from '@/api'
-import { Empty, gate } from '@/components/States'
+import { gate } from '@/components/gate'
+import { Empty } from '@/components/States'
 import { useMe } from '@/lib/queries'
 
 const LABEL: Record<Section, string> = { people: 'People', groups: 'Groups', org: 'Org', history: 'History', cluster: 'Cluster', me: 'Me' }
