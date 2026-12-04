@@ -93,6 +93,7 @@ export async function startStub() {
     failNextWith: (s: number) => void (failNext = s),
     rotateCsrf: () => void (csrf = token()), // as if the cookie were reissued elsewhere
     setPending: (p: boolean) => void (pending = p),
+    expire: () => void (session = false), // the session ends (cookie expired or revoked)
     close: () => new Promise<void>((r) => server.close(() => r())),
   }
 }

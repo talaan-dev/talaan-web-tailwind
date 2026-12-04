@@ -52,6 +52,7 @@ export function PasswordPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (busy || blocked) return // Enter still submits a form whose button is aria-disabled
     const r = passwordSchema(policy!, forbidden).safeParse(v)
     if (!r.success) {
       setErrors(Object.fromEntries(r.error.issues.map((i) => [i.path[0], i.message])))
@@ -130,7 +131,8 @@ export function PasswordPage() {
           })}
         </ul>
         {field('confirm', 'Type the new password again', 'new-password')}
-        <Button type="submit" disabled={busy || blocked} className="w-full sm:w-auto">
+        {/* aria-disabled, not disabled: a disabled button drops keyboard focus to <body> (S1). */}
+        <Button type="submit" aria-disabled={busy || blocked} className="w-full sm:w-auto">
           {busy ? 'Changing password…' : 'Change password'}
         </Button>
       </form>
