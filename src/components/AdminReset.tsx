@@ -26,8 +26,8 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  // Unchecked in 0.6.0 (Kyle): measured in talaan-e2e#8, nslcd refuses a marked user and SSSD lets
-  // them in silently, so neither prompts. Checked by default comes with 0.7.0.
+  // Unchecked (Kyle): nslcd refuses a marked user (talaan-e2e#8); SSSD prompts only from Talaan 0.7.0
+  // (must-change-clients run 47417233475), and older servers let SSSD users in silently.
   const [mustChange, setMustChange] = useState(false)
   const ids = { pw: useId(), rules: useId(), shown: useId() }
   const rules = policy ? policyRules(policy, forbidden) : []
@@ -160,8 +160,8 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                     </label>
                     {/* Kyle's final wording, from Carl's client test (talaan-e2e#8). */}
                     <p id={`${ids.pw}-mc-hint`} className="mt-1 ml-6 text-xs text-muted-foreground">
-                      Turn on for people who sign in through this web UI. Some Linux sign-in setups (nslcd) can't log the
-                      person in until they change their password here; SSSD lets them in without asking.
+                      Turn on for people who sign in through this web UI. With Talaan 0.7.0 or later, SSSD sign-ins
+                      also ask for a new password; nslcd can't log the person in until they change it here.
                     </p>
                   </div>
                 )}
