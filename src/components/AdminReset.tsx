@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Circle, Copy, KeyRound, RefreshCw } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { Check, Copy, KeyRound, RefreshCw } from 'lucide-react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { api, ApiError, charCount, first, forbiddenValues, policyRules, PROBLEM, type Entry } from '@/api'
 import { Button } from '@/components/ui/button'
+import { PasswordRules } from '@/components/PasswordRules'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { generatePassword } from '@/lib/generate'
 import { useToast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 
 type Step = 'confirm' | 'choose' | 'done'
 
@@ -31,6 +31,11 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
   const [mustChange, setMustChange] = useState(false)
   const ids = { pw: useId(), rules: useId(), shown: useId() }
   const rules = policy ? policyRules(policy, forbidden) : []
+
+  // A rejected password puts the cursor back in the field (S2); the message itself is role=alert.
+  useEffect(() => {
+    if (error) document.getElementById(ids.pw)?.focus()
+  }, [error, ids.pw])
 
   const close = () => {
     setOpen(false)
@@ -138,18 +143,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                     <RefreshCw aria-hidden />
                   </Button>
                 </div>
-                <ul id={ids.rules} aria-label="Password rules" className="space-y-1 text-sm">
-                  {rules.map((r) => {
-                    const ok = pw !== '' && r.ok(pw)
-                    return (
-                      <li key={r.id} className={cn('flex items-center gap-2', ok ? 'text-foreground' : 'text-muted-foreground')}>
-                        {ok ? <Check className="size-4 text-tide" aria-hidden /> : <Circle className="size-3.5" aria-hidden />}
-                        {r.label}
-                        <span className="sr-only">{ok ? '(met)' : '(not met yet)'}</span>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <PasswordRules id={ids.rules} rules={rules} value={pw} />
                 {error && <p id={`${ids.pw}-err`} role="alert" className="text-sm text-destructive">{error}</p>}
                 {/* Only when the server supports it (a /me feature flag): never offered as a promise it can't keep. */}
                 {offerMustChange && (
