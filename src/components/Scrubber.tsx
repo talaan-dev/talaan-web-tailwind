@@ -30,14 +30,23 @@ export function Scrubber({
           </output>
         </div>
         {!now && (
-          <Button variant="outline" size="sm" onClick={() => onChange(null)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onChange(null)
+              // This button disappears at "now": put focus on the slider instead of <body> (S4).
+              requestAnimationFrame(() => document.getElementById('as-of')?.focus())
+            }}
+          >
             <RotateCcw aria-hidden /> Back to now
           </Button>
         )}
       </div>
       <div className="mt-3 flex items-center gap-2">
-      <Button variant="outline" size="icon-sm" aria-label="Previous change" disabled={seq <= first.seq}
-        onClick={() => onChange(Math.max(first.seq, seq - 1))}><ChevronLeft aria-hidden /></Button>
+      {/* aria-disabled at either end, not disabled: a disabled button drops focus (S4). */}
+      <Button variant="outline" size="icon-sm" aria-label="Previous change" aria-disabled={seq <= first.seq}
+        onClick={() => seq > first.seq && onChange(seq - 1)}><ChevronLeft aria-hidden /></Button>
       <div className="relative flex-1">
         <div aria-hidden className="pointer-events-none absolute inset-x-2 -top-1 h-2">
           {events.map((e) => (
@@ -63,8 +72,8 @@ export function Scrubber({
           className="mt-1 h-6 w-full cursor-pointer accent-tide"
         />
       </div>
-      <Button variant="outline" size="icon-sm" aria-label="Next change" disabled={now}
-        onClick={() => onChange(seq + 1 >= head.seq ? null : seq + 1)}><ChevronRight aria-hidden /></Button>
+      <Button variant="outline" size="icon-sm" aria-label="Next change" aria-disabled={now}
+        onClick={() => !now && onChange(seq + 1 >= head.seq ? null : seq + 1)}><ChevronRight aria-hidden /></Button>
       </div>
       <p className="mt-1 text-sm text-muted-foreground" aria-hidden>
         <span className="tabular">Change {seq - first.seq + 1} of {span + 1}</span>: {describeAt(seq)}

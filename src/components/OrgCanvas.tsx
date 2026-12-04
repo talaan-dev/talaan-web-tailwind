@@ -94,17 +94,22 @@ export function OrgCanvas({
   const onKey = (e: KeyboardEvent) => {
     const n = active ? byDn.get(active) : undefined
     if (!n) return
-    const siblings = nodes.filter((m) => m.parent === n.parent)
-    const i = siblings.indexOf(n)
+    // The ARIA tree pattern (APG, S6): `nodes` is depth-first with collapsed branches left out,
+    // so Up/Down are the previous/next visible node, and Home/End the first/last.
+    const i = nodes.indexOf(n)
     switch (e.key) {
-      case 'ArrowUp': moveTo(n.parent); break
-      case 'ArrowDown':
+      case 'ArrowDown': moveTo(nodes[i + 1]?.dn); break
+      case 'ArrowUp': moveTo(nodes[i - 1]?.dn); break
+      case 'ArrowRight': // closed: open it; open: go to the first report
         if (n.reports && !n.expanded) toggle(n)
-        else moveTo(nodes.find((m) => m.parent === n.dn)?.dn)
+        else if (n.expanded) moveTo(nodes[i + 1]?.dn)
         break
-      case 'ArrowLeft': moveTo(siblings[i - 1]?.dn); break
-      case 'ArrowRight': moveTo(siblings[i + 1]?.dn); break
+      case 'ArrowLeft': // open: close it; otherwise: go to the manager
+        if (n.expanded) toggle(n)
+        else moveTo(n.parent)
+        break
       case 'Home': moveTo(nodes[0]?.dn); break
+      case 'End': moveTo(nodes[nodes.length - 1]?.dn); break
       case 'Enter': onOpen(n.dn); break
       case ' ': toggle(n); break
       case '+': case '=': zoom(1.2); break
@@ -144,7 +149,7 @@ export function OrgCanvas({
                 return d ? (
                   <m.path key={n.dn} initial={{ opacity: 0, d }} animate={{ opacity: 1, d }} exit={{ opacity: 0 }}
                     transition={still ? { duration: 0 } : undefined}
-                    fill="none" className="stroke-input" strokeWidth={1.5} />
+                    fill="none" className="stroke-muted-foreground" strokeWidth={1.5} />
                 ) : null
               })}
             </AnimatePresence>
@@ -173,7 +178,7 @@ export function OrgCanvas({
                     onClick={() => onOpen(n.dn)}
                     className={cn(
                       'absolute top-0 left-0 flex cursor-pointer items-center gap-3 rounded-md border bg-card px-3 py-2 shadow-sm outline-none',
-                      'hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/60',
+                      'hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring', // opaque: ≥3:1 (S7)
                       left && 'border-dashed border-muted-foreground/60 bg-muted shadow-none',
                     )}
                     style={{ width: NODE_W, minHeight: NODE_H }}
