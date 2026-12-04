@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { Boxes, History, KeyRound, LogOut, Monitor, Moon, Network, Search, Server, Sun, User, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, first, type Section } from '@/api'
 import { useToast } from '@/lib/use-toast'
@@ -11,6 +11,19 @@ import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, Comma
 import { useProfile } from '@/lib/use-profile'
 import { useMe, usePeople } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
+
+// M4: the nav sits before the content on wide screens (sidebar) and after it on phones (bottom
+// bar), in the DOM and not only visually, so tab and reading order follow what's on screen.
+const WIDE = '(min-width: 48rem)' // Tailwind's md
+const useWide = () =>
+  useSyncExternalStore(
+    (cb) => {
+      const mq = matchMedia(WIDE)
+      mq.addEventListener('change', cb)
+      return () => mq.removeEventListener('change', cb)
+    },
+    () => matchMedia(WIDE).matches,
+  )
 
 const NAV: { section: Section; to: string; label: string; icon: typeof Users }[] = [
   { section: 'people', to: '/people', label: 'People', icon: Users },
@@ -68,32 +81,36 @@ export function AppShell() {
   }, [])
 
   const run = (f: () => void) => () => (setPalette(false), f())
+  const wide = useWide()
+  const navBar = (
+    <nav aria-label="Main" className="flex shrink-0 border-t bg-card md:w-56 md:flex-col md:border-t-0 md:border-r">
+      <div className="hidden items-center gap-2 px-5 py-5 md:flex">
+        <span aria-hidden className="grid size-8 place-items-center rounded-md bg-primary font-heading font-bold text-primary-foreground">t</span>
+        <span className="font-heading text-lg font-semibold">Talaan</span>
+      </div>
+      <ul className="flex flex-1 justify-around md:flex-col md:justify-start md:gap-0.5 md:px-3">
+        {nav.map(({ to, label, icon: Icon }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="flex flex-col items-center gap-0.5 rounded-md px-2 py-2 text-[0.7rem] sm:px-3 sm:text-xs text-muted-foreground hover:bg-accent hover:text-foreground md:flex-row md:gap-3 md:text-sm"
+              activeProps={{ className: 'bg-narra-soft !text-primary font-medium', 'aria-current': 'page' }}
+            >
+              <Icon className="size-5 md:size-4" aria-hidden />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
 
   return (
     <div className="flex h-dvh flex-col md:flex-row">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <nav aria-label="Main" className="order-last flex shrink-0 border-t bg-card md:order-first md:w-56 md:flex-col md:border-t-0 md:border-r">
-        <div className="hidden items-center gap-2 px-5 py-5 md:flex">
-          <span aria-hidden className="grid size-8 place-items-center rounded-md bg-primary font-heading font-bold text-primary-foreground">t</span>
-          <span className="font-heading text-lg font-semibold">Talaan</span>
-        </div>
-        <ul className="flex flex-1 justify-around md:flex-col md:justify-start md:gap-0.5 md:px-3">
-          {nav.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
-              <Link
-                to={to}
-                className="flex flex-col items-center gap-0.5 rounded-md px-2 py-2 text-[0.7rem] sm:px-3 sm:text-xs text-muted-foreground hover:bg-accent hover:text-foreground md:flex-row md:gap-3 md:text-sm"
-                activeProps={{ className: 'bg-narra-soft !text-primary font-medium', 'aria-current': 'page' }}
-              >
-                <Icon className="size-5 md:size-4" aria-hidden />
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {wide && navBar}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b bg-card px-4 py-2.5 md:px-6">
           <button
@@ -125,6 +142,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      {!wide && navBar}
       <CommandDialog open={palette} onOpenChange={setPalette} title="Search" description="Find a person or run an action">
         <Command>
         <CommandInput placeholder="Type a name, username or action…" />
