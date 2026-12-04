@@ -38,3 +38,27 @@ test('M4: resizing moves the nav without losing the page', async ({ page }) => {
   await expect.poll(async () => (await layout(page)).navAfterMain).toBe(true)
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page')
 })
+
+test('M4 follow-up: a focused nav link keeps focus when the layout crosses the breakpoint', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/ui/people')
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible()
+  const groups = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Groups' })
+  await groups.focus()
+  await page.setViewportSize({ width: 390, height: 800 }) // sidebar → bottom bar: the nav remounts
+  await expect.poll(async () => (await layout(page)).navAfterMain).toBe(true)
+  await expect(groups).toBeFocused()
+  await page.setViewportSize({ width: 1280, height: 800 }) // and back
+  await expect.poll(async () => (await layout(page)).navAfterMain).toBe(false)
+  await expect(groups).toBeFocused()
+})
+
+test('M4 follow-up: focus outside the nav stays where it is', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/ui/people')
+  const filter = page.getByLabel('Filter people')
+  await filter.focus()
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect.poll(async () => (await layout(page)).navAfterMain).toBe(true)
+  await expect(filter).toBeFocused()
+})
