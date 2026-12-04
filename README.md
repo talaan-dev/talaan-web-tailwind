@@ -9,6 +9,13 @@ static files that Talaan serves at `/ui` (`[web] ui = "tailwind"`, or the chart'
 tailwind`), on the same origin as the API, so the login cookie works with no CORS and no tokens in
 the browser.
 
+## Documentation
+
+- [Choosing a web UI](https://talaan-dev.github.io/docs/guides/choosing-a-web-ui.html): classic or
+  modern, how to switch (chart or `talaan.toml`), and installing without the chart.
+- [Using the modern web UI](https://talaan-dev.github.io/docs/guides/web-ui-modern.html): signing
+  in, the org view and time scrubber, people and groups, passwords, and what each role sees.
+
 ## Compatibility
 
 Requires Talaan 0.6.0 or later. Optional features (e.g. must change at next login) appear only when
