@@ -27,7 +27,7 @@
     - text: ""
 - main:
   - heading "Who reports to whom" [level=1]
-  - paragraph: /\d+ people · drag to pan, scroll to zoom; arrow keys move through the tree/
+  - paragraph: /\d+ people · drag or use the move buttons to pan, scroll or pinch to zoom; arrow keys move through the tree/
   - tree "Who reports to whom":
     - treeitem "Maria Santos, Chief executive officer, 3 direct reports" [expanded] [level=1]:
       - text: Maria Santos Chief executive officer
@@ -58,6 +58,11 @@
   - button "Zoom in"
   - button "Zoom out"
   - button "Fit the whole org"
+  - group "Move the view":
+    - button "Move up"
+    - button "Move left"
+    - button "Move right"
+    - button "Move down"
   - text: Show the org as of
   - status: /Now · Nov \d+, \d+, \d+:\d+ AM/
   - button "Previous change"

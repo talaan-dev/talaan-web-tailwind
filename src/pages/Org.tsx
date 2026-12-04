@@ -39,7 +39,7 @@ export function OrgPage({ asOf, setAsOf }: { asOf: number | null; setAsOf: (seq:
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-3 md:px-6">
         <h1 className="text-2xl font-semibold">Who reports to whom</h1>
         <p className="text-sm text-muted-foreground">
-          <span className="tabular">{people.length}</span> people{!canTravel && ' now'} · drag to pan, scroll to zoom; arrow keys move through the tree
+          <span className="tabular">{people.length}</span> people{!canTravel && ' now'} · drag or use the move buttons to pan, scroll or pinch to zoom; arrow keys move through the tree
         </p>
       </div>
       {past && (
