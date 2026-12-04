@@ -8,8 +8,20 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+### Changed
+
+- Org chart keys follow the standard tree pattern: ↓/↑ move to the next/previous person shown,
+  → shows someone's reports (or moves to the first one), ← hides them (or moves to the manager),
+  Home/End go to the first/last person. Before, ↑ went to the manager, ↓ to the first report and
+  ←/→ between colleagues.
+
 ### Fixed (accessibility)
 
+- The org chart's time scrubber keeps keyboard focus at the first and last change, and
+  "Back to now" moves focus to the slider.
+- In Windows high-contrast (forced colours) mode, the focused control gets a visible outline.
+- The org chart's focus ring, its connecting lines and input borders reach 3:1 contrast in
+  light and dark themes.
 - After a page change, keyboard focus moves to the new page's heading; a failed sign-in or a
   busy button keeps focus where it was, instead of dropping it.
 - Every page has its own browser title ("Org · Talaan", "Sign in · Talaan", …).

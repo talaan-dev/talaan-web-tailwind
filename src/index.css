@@ -53,7 +53,7 @@
   --accent-foreground: #1b2430;
   --destructive: #b3261e;
   --border: #d9dee4;
-  --input: #c4cbd3;
+  --input: #7d8794; /* ≥3:1 on card and paper (M1) */
   --ring: #9a4e26;
   --tide: #2b6e8f;
   --tide-soft: #e3eff5;
@@ -78,7 +78,7 @@
   --accent-foreground: #e6eaf0;
   --destructive: #f2b8b5;
   --border: #2c3644;
-  --input: #3a4655;
+  --input: #6b7787; /* ≥3:1 on card and paper (M1) */
   --ring: #d98a5f;
   --tide: #6fb3d2;
   --tide-soft: #17303d;
@@ -128,5 +128,13 @@ body[data-scroll-locked] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Forced colours (Windows High Contrast): box-shadow rings vanish, so draw a real outline (S5). */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
   }
 }

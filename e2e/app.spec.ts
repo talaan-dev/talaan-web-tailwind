@@ -82,10 +82,10 @@ test('org: keyboard moves through the tree and Enter opens a profile', async ({ 
   await page.getByRole('treeitem', { name: /Maria Santos/ }).focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('treeitem', { name: /Ana Cruz/ })).toBeFocused()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('treeitem', { name: /Jose Reyes/ })).toBeFocused()
+  await page.keyboard.press('ArrowRight') // APG: an open node goes to its first report
+  await expect(page.getByRole('treeitem', { name: /Luis Castillo/ })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Jose Reyes' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Luis Castillo' })).toBeVisible()
 })
 
 test('command palette finds a person', async ({ page }) => {
