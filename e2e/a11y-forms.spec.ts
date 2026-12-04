@@ -9,8 +9,9 @@ test('S2: change password lists the problems and puts the cursor on the first on
   await page.getByLabel('Type the new password again').fill('short')
   await page.getByRole('button', { name: 'Change password' }).click()
 
-  const summary = page.getByRole('alert').filter({ hasText: 'Check the highlighted fields' })
+  const summary = page.locator('[data-error-summary]')
   await expect(summary).toBeVisible()
+  await expect(summary).not.toHaveAttribute('role') // the focused field reads the error; no second announcement
   await expect(summary.getByRole('listitem')).toHaveCount(3) // current missing, new too short, no match
   await expect(page.getByLabel('Current password')).toBeFocused()
   await expect(page.getByLabel('Current password')).toHaveAttribute('aria-invalid', 'true')

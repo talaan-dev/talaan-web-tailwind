@@ -123,7 +123,8 @@ export function PasswordPage() {
         </p>
       )}
       {FIELDS.some((k) => errors[k]) && (
-        <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm">
+        // No role=alert: focus goes to the first bad field, which reads its error; an alert would say it twice (Carl).
+        <div data-error-summary className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm">
           <p className="font-medium text-destructive">Check the highlighted fields:</p>
           <ul className="mt-1 list-disc pl-5">
             {FIELDS.filter((k) => errors[k]).map((k) => (
