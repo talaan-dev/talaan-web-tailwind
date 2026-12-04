@@ -38,7 +38,7 @@ export function safeNext(raw: string | null | undefined, origin = location.origi
 type Opts = {
   base?: string // tests point this at the stub server; the app uses same-origin relative URLs
   fetch?: typeof fetch
-  onNoSession?: (next: string) => void
+  onNoSession?: (next: string, expired: boolean) => void
   onChangeRequired?: () => void
 }
 
@@ -46,11 +46,17 @@ export function createHttpApi(opts: Opts = {}) {
   const base = opts.base ?? ''
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
   const onNoSession =
-    opts.onNoSession ?? ((next: string) => location.pathname !== '/ui/login' && location.assign(`/ui/login?next=${encodeURIComponent(next)}`))
+    opts.onNoSession ??
+    ((next: string, expired: boolean) =>
+      location.pathname !== '/ui/login' &&
+      location.assign(`/ui/login?next=${encodeURIComponent(next)}${expired ? '&expired=1' : ''}`))
   // A pending 'must change' sends you to the form (a fixed internal path: no redirect to abuse).
   const onChangeRequired =
     opts.onChangeRequired ?? (() => location.pathname !== '/ui/me/password' && location.assign('/ui/me/password'))
   let csrf: string | null = null // memory only: never stored
+  // A session worked in this page (a /me succeeded): a later no-session means it ended (S8), and the
+  // sign-in page says so. A first visit without a cookie isn't 'expired'.
+  let hadSession = false
 
   // No retries in here: a POST that failed may still have happened. Queries retry in the QueryClient, GETs only.
   type CallOpts = { query?: Record<string, string | number | undefined>; body?: unknown; signal?: AbortSignal }
@@ -96,7 +102,8 @@ export function createHttpApi(opts: Opts = {}) {
     const err = await problem(res)
     if (err.type === PROBLEM.noSession) {
       csrf = null
-      onNoSession(typeof location === 'undefined' ? '/ui/' : safeNext(location.pathname + location.search))
+      onNoSession(typeof location === 'undefined' ? '/ui/' : safeNext(location.pathname + location.search), hadSession)
+      hadSession = false
     }
     if (err.type === PROBLEM.passwordChangeRequired) onChangeRequired()
     throw err
@@ -127,6 +134,7 @@ export function createHttpApi(opts: Opts = {}) {
     async me(signal?: AbortSignal): Promise<Me> {
       const me = await call<Me>('GET /ui/api/me', { signal })
       csrf = me.csrf
+      hadSession = true
       return me
     },
     search: (o: { asOf?: number } = {}, signal?: AbortSignal) => search(PEOPLE, o.asOf, signal),

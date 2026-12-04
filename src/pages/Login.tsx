@@ -15,17 +15,30 @@ const schema = z.object({
 export function LoginPage() {
   const router = useRouter()
   const queries = useQueryClient()
-  const ids = { user: useId(), pass: useId() }
+  const ids = { user: useId(), pass: useId(), err: useId() }
   const [error, setError] = useState<string | null>(null)
+  // Which field(s) the error is about (M5): a missing username is one field; wrong credentials are
+  // both, since the message deliberately doesn't say which one was wrong.
+  const [badField, setBadField] = useState<'username' | 'password' | 'both' | null>(null)
   const [busy, setBusy] = useState(false)
+  // Sent here because a working session ended (S8), not on a first visit: see the API client.
+  const expired = new URLSearchParams(location.search).get('expired') === '1'
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    const r = schema.safeParse({ username: form.get('username'), password: form.get('password') })
-    if (!r.success) return setError(r.error.issues[0]!.message)
+    if (busy) return // Enter still submits while the button is aria-disabled (S1)
+    const form = e.currentTarget
+    const r = schema.safeParse({ username: new FormData(form).get('username'), password: new FormData(form).get('password') })
+    if (!r.success) {
+      const field = r.error.issues[0]!.path[0] === 'password' ? 'password' : 'username'
+      setError(r.error.issues[0]!.message)
+      setBadField(field)
+      form.querySelector<HTMLInputElement>(`[name="${field}"]`)?.focus()
+      return
+    }
     setBusy(true)
     setError(null)
+    setBadField(null)
     try {
       const { mustChange } = await api.login(r.data)
       queries.clear() // nothing from a previous user survives a sign-in
@@ -35,6 +48,7 @@ export function LoginPage() {
     } catch (err) {
       if (!(err instanceof ApiError)) throw err
       ;(e.target as HTMLFormElement).password.value = ''
+      setBadField('both')
       setError(
         err.type === PROBLEM.invalidCredentials ? "That username and password don't match. Check both and try again."
         : err.type === PROBLEM.throttled
@@ -54,17 +68,26 @@ export function LoginPage() {
           <span className="font-heading text-xl font-semibold">Talaan</span>
         </div>
         <h1 className="mb-4 text-2xl font-semibold">Sign in</h1>
-        {error && <p role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{error}</p>}
+        {expired && !error && (
+          <p role="alert" className="mb-4 rounded-md border border-tide/40 bg-tide-soft px-3 py-2.5 text-sm text-foreground">
+            Your session has ended. Sign in again.
+          </p>
+        )}
+        {error && <p id={ids.err} role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{error}</p>}
         <form onSubmit={submit} noValidate className="space-y-4 rounded-xl border bg-card p-5">
           <div className="space-y-1.5">
             <Label htmlFor={ids.user}>Username</Label>
-            <Input id={ids.user} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+            <Input id={ids.user} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required
+              aria-invalid={badField === 'username' || badField === 'both'}
+              aria-describedby={badField === 'username' || badField === 'both' ? ids.err : undefined} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={ids.pass}>Password</Label>
-            <Input id={ids.pass} name="password" type="password" autoComplete="current-password" required />
+            <Input id={ids.pass} name="password" type="password" autoComplete="current-password" required
+              aria-invalid={badField === 'password' || badField === 'both'}
+              aria-describedby={badField === 'password' || badField === 'both' ? ids.err : undefined} />
           </div>
-          <Button type="submit" disabled={busy} className="w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
+          <Button type="submit" aria-disabled={busy} className="w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
         </form>
         {usingMock && <p data-mock-hint className="mt-4 text-xs text-muted-foreground">Prototype: sign in as <code>maria</code> or <code>carla</code> with <code>Old-password-1</code>.</p>}
       </div>

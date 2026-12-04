@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { applyTheme, readPref } from '@/lib/theme'
 import { ProfileProvider } from '@/lib/profile'
 import { ToastProvider } from '@/lib/toast'
+import { watchRoutes } from '@/lib/routeA11y'
 import { router } from '@/router'
 
 // Talaan swaps __CSP_NONCE__ per response; Radix's scroll lock tags its <style> with it.
@@ -19,6 +20,8 @@ applyTheme(readPref()) // before first paint, without an inline script
 
 import { ApiError } from '@/api'
 // Queries (GETs) retry once on network or 5xx errors; a 4xx won't change by asking again. Mutations never retry.
+watchRoutes(router)
+
 const loadMotionFeatures = () => import('@/lib/motion-features').then((r) => r.default)
 
 const queries = new QueryClient({

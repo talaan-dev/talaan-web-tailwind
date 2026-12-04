@@ -185,3 +185,15 @@ test('must change at next login: a reset with the box ticked sends the person to
   await expect(ella.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Org', 'Me'])
   await ella.close()
 })
+
+test('S8: when a working session ends, the sign-in page says so and returns you afterwards', async ({ page, context }) => {
+  await signIn(page, 'maria', PW, '/ui/people')
+  await context.clearCookies() // the session ends (expiry, or a password change elsewhere)
+  await page.getByRole('button', { name: /Carla Ramos/ }).click() // needs the server: her history
+  await expect(page).toHaveURL(/\/ui\/login\?next=.*&expired=1$/)
+  await expect(page.getByRole('alert')).toHaveText('Your session has ended. Sign in again.')
+  await page.getByLabel('Username').fill('maria')
+  await page.getByLabel('Password').fill(PW)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/ui\/people$/)
+})

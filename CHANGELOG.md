@@ -8,6 +8,16 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+### Fixed (accessibility)
+
+- After a page change, keyboard focus moves to the new page's heading; a failed sign-in or a
+  busy button keeps focus where it was, instead of dropping it.
+- Every page has its own browser title ("Org · Talaan", "Sign in · Talaan", …).
+- When a session ends, the sign-in page says "Your session has ended. Sign in again." (only
+  after a session that worked, not on a first visit).
+- Sign-in errors are tied to the field they're about (`aria-invalid`, `aria-describedby`), and a
+  missing field gets the focus.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added
