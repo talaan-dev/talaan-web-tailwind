@@ -10,8 +10,6 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ### Fixed (accessibility)
 
-- On phones, the bottom navigation bar now also comes after the page in keyboard and
-  screen-reader order, matching where it is on screen.
 - Filtering People tells screen readers how many people match, once typing pauses.
 
 ## [0.1.1] - 2026-12-04
