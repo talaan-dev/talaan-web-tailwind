@@ -110,14 +110,14 @@ test('change password: policy, wrong current, throttle, then success', async ({ 
   await current.fill('x')
   await confirm.fill('short')
   await submit.click()
-  await expect(page.getByText(/New password: at least 12 characters/)).toBeVisible()
+  await expect(next).toHaveAccessibleDescription(/New password: at least 12 characters/)
 
   await next.fill('Bright-river-42')
   await confirm.fill('Bright-river-42')
   for (let i = 0; i < 3; i++) {
     await current.fill('wrong-password')
     await submit.click()
-    await expect(page.getByText("That's not your current password.")).toBeVisible()
+    await expect(current).toHaveAccessibleDescription(/That's not your current password/)
     await expect(current).toHaveValue('') // cleared once the server answered
   }
   await current.fill('wrong-password')

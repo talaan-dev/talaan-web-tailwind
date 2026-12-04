@@ -17,6 +17,10 @@ chart 0.7.0 with Talaan 0.6.0).
   after a session that worked, not on a first visit).
 - Sign-in errors are tied to the field they're about (`aria-invalid`, `aria-describedby`), and a
   missing field gets the focus.
+- Change password lists every problem above the form, each linked to its field, and puts the
+  cursor on the first one; a rejected admin reset puts it back in the password field.
+- The password checklist tells screen readers "N of M rules met" once typing pauses, on both the
+  change-password page and the admin reset.
 
 ## [0.1.0] - 2026-12-04
 
