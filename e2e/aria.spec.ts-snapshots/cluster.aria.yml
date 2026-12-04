@@ -1,0 +1,74 @@
+- link "Skip to content":
+  - /url: "#main"
+- navigation "Main":
+  - text: Talaan
+  - list:
+    - listitem:
+      - link "People":
+        - /url: /ui/people
+    - listitem:
+      - link "Groups":
+        - /url: /ui/groups
+    - listitem:
+      - link "Org":
+        - /url: /ui/org
+    - listitem:
+      - link "History":
+        - /url: /ui/history
+    - listitem:
+      - link "Cluster":
+        - /url: /ui/cluster
+    - listitem:
+      - link "Me":
+        - /url: /ui/me
+- banner:
+  - button "Search people and actions Ctrl K"
+  - 'button "Theme: system. Change theme"'
+  - button "Sign out"
+  - link "Signed in as Directory administrator":
+    - /url: /ui/me
+    - text: ""
+- main:
+  - heading "Cluster" [level=1]
+  - paragraph: /Which servers keep the directory, and which one takes the changes\. Refreshes every \d+ seconds\./
+  - term: Leader
+  - definition: Member 1
+  - term: Term
+  - definition: "7"
+  - term: Changes applied here
+  - definition: /\d+/
+  - term: Voting members
+  - definition: 3 of 4
+  - table "Cluster members":
+    - caption: Cluster members
+    - rowgroup:
+      - row "Member Role LDAP API":
+        - columnheader "Member"
+        - columnheader "Role"
+        - columnheader "LDAP"
+        - columnheader "API"
+    - rowgroup:
+      - row /Member 1\(answered this page\) Leader ldaps:\/\/talaan-0\.talaan:\d+ https:\/\/talaan-0\.talaan:\d+/:
+        - cell "Member 1(answered this page)"
+        - cell "Leader"
+        - cell /ldaps:\/\/talaan-0\.talaan:\d+/
+        - cell /https:\/\/talaan-0\.talaan:\d+/
+      - row /Member 2 Voter ldaps:\/\/talaan-1\.talaan:\d+ https:\/\/talaan-1\.talaan:\d+/:
+        - cell "Member 2"
+        - cell "Voter"
+        - cell /ldaps:\/\/talaan-1\.talaan:\d+/
+        - cell /https:\/\/talaan-1\.talaan:\d+/
+      - row /Member 3 Voter ldaps:\/\/talaan-2\.talaan:\d+ https:\/\/talaan-2\.talaan:\d+/:
+        - cell "Member 3"
+        - cell "Voter"
+        - cell /ldaps:\/\/talaan-2\.talaan:\d+/
+        - cell /https:\/\/talaan-2\.talaan:\d+/
+      - row /Member 4 Learner \(doesn't vote yet\) ldaps:\/\/talaan-3\.talaan:\d+ https:\/\/talaan-3\.talaan:\d+/:
+        - cell "Member 4"
+        - cell "Learner (doesn't vote yet)"
+        - cell /ldaps:\/\/talaan-3\.talaan:\d+/
+        - cell /https:\/\/talaan-3\.talaan:\d+/
+  - paragraph: This is member 1's view of the cluster. Talaan doesn't report each member's health here yet.
+- heading "Search" [level=2]
+- paragraph: Find a person or run an action
+- status

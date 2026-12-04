@@ -1,0 +1,65 @@
+- link "Skip to content":
+  - /url: "#main"
+- navigation "Main":
+  - text: Talaan
+  - list:
+    - listitem:
+      - link "People":
+        - /url: /ui/people
+    - listitem:
+      - link "Groups":
+        - /url: /ui/groups
+    - listitem:
+      - link "Org":
+        - /url: /ui/org
+    - listitem:
+      - link "History":
+        - /url: /ui/history
+    - listitem:
+      - link "Me":
+        - /url: /ui/me
+- banner:
+  - button "Search people and actions Ctrl K"
+  - 'button "Theme: system. Change theme"'
+  - button "Sign out"
+  - link "Signed in as Maria Santos":
+    - /url: /ui/me
+    - text: ""
+- main:
+  - heading "Maria Santos" [level=1]
+  - paragraph: Chief executive officer
+  - link "Change password":
+    - /url: /ui/me/password
+  - term: Username
+  - definition: maria
+  - term: Email
+  - definition: maria@example.org
+  - term: Department
+  - definition: Office
+  - term: Manager
+  - definition: No manager
+  - region "Direct reports":
+    - heading "Direct reports" [level=3]
+    - list:
+      - listitem:
+        - button "Jose Reyes"
+      - listitem:
+        - button "Ana Cruz"
+      - listitem:
+        - button "Ramon Dela Cruz"
+  - region "Groups":
+    - heading "Groups" [level=3]
+    - list:
+      - listitem: admins
+  - region "History":
+    - heading "History" [level=3]
+    - list:
+      - listitem:
+        - paragraph: Maria Santos joined as Chief executive officer
+        - paragraph: /Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+  - region "My team":
+    - heading "My team" [level=2]
+    - paragraph: No teammates share your manager.
+- heading "Search" [level=2]
+- paragraph: Find a person or run an action
+- status

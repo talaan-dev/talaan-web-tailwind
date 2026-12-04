@@ -1,0 +1,127 @@
+- link "Skip to content":
+  - /url: "#main"
+- navigation "Main":
+  - text: Talaan
+  - list:
+    - listitem:
+      - link "People":
+        - /url: /ui/people
+    - listitem:
+      - link "Groups":
+        - /url: /ui/groups
+    - listitem:
+      - link "Org":
+        - /url: /ui/org
+    - listitem:
+      - link "History":
+        - /url: /ui/history
+    - listitem:
+      - link "Me":
+        - /url: /ui/me
+- banner:
+  - button "Search people and actions Ctrl K"
+  - 'button "Theme: system. Change theme"'
+  - button "Sign out"
+  - link "Signed in as Maria Santos":
+    - /url: /ui/me
+    - text: ""
+- main:
+  - heading "People" [level=1]
+  - textbox "Filter people":
+    - /placeholder: Filter by name, username, title
+  - table "Everyone in the directory":
+    - caption: Everyone in the directory
+    - rowgroup:
+      - row "Name Title Department Manager":
+        - columnheader "Name"
+        - columnheader "Title"
+        - columnheader "Department"
+        - columnheader "Manager"
+    - rowgroup:
+      - row "Ana Cruz ana Chief people officer People Maria Santos":
+        - cell "Ana Cruz ana":
+          - button "Ana Cruz ana"
+        - cell "Chief people officer"
+        - cell "People"
+        - cell "Maria Santos"
+      - row "Carla Ramos carla Frontend engineer Engineering Paolo Garcia":
+        - cell "Carla Ramos carla":
+          - button "Carla Ramos carla"
+        - cell "Frontend engineer"
+        - cell "Engineering"
+        - cell "Paolo Garcia"
+      - row "Dan Aquino dan Mobile engineer Engineering Paolo Garcia":
+        - cell "Dan Aquino dan":
+          - button "Dan Aquino dan"
+        - cell "Mobile engineer"
+        - cell "Engineering"
+        - cell "Paolo Garcia"
+      - row "Ella Flores ella Accountant Finance Ramon Dela Cruz":
+        - cell "Ella Flores ella":
+          - button "Ella Flores ella"
+        - cell "Accountant"
+        - cell "Finance"
+        - cell "Ramon Dela Cruz"
+      - row "Jose Reyes jose VP engineering Engineering Maria Santos":
+        - cell "Jose Reyes jose":
+          - button "Jose Reyes jose"
+        - cell "VP engineering"
+        - cell "Engineering"
+        - cell "Maria Santos"
+      - row "Joy Mendoza joy Senior backend engineer Engineering Liza Bautista":
+        - cell "Joy Mendoza joy":
+          - button "Joy Mendoza joy"
+        - cell "Senior backend engineer"
+        - cell "Engineering"
+        - cell "Liza Bautista"
+      - row "Kai Lim kai Frontend engineer Engineering Paolo Garcia":
+        - cell "Kai Lim kai":
+          - button "Kai Lim kai"
+        - cell "Frontend engineer"
+        - cell "Engineering"
+        - cell "Paolo Garcia"
+      - row "Liza Bautista liza Director, platform Engineering Jose Reyes":
+        - cell "Liza Bautista liza":
+          - button "Liza Bautista liza"
+        - cell "Director, platform"
+        - cell "Engineering"
+        - cell "Jose Reyes"
+      - row "Luis Castillo luis People partner People Ana Cruz":
+        - cell "Luis Castillo luis":
+          - button "Luis Castillo luis"
+        - cell "People partner"
+        - cell "People"
+        - cell "Ana Cruz"
+      - row "Maria Santos maria Chief executive officer Office —":
+        - cell "Maria Santos maria":
+          - button "Maria Santos maria"
+        - cell "Chief executive officer"
+        - cell "Office"
+        - cell "—"
+      - row "Mark Villanueva mark Staff site reliability engineer Engineering Jose Reyes":
+        - cell "Mark Villanueva mark":
+          - button "Mark Villanueva mark"
+        - cell "Staff site reliability engineer"
+        - cell "Engineering"
+        - cell "Jose Reyes"
+      - row "Nina Ocampo nina Recruiter People Ana Cruz":
+        - cell "Nina Ocampo nina":
+          - button "Nina Ocampo nina"
+        - cell "Recruiter"
+        - cell "People"
+        - cell "Ana Cruz"
+      - row "Paolo Garcia paolo Engineering manager, apps Engineering Jose Reyes":
+        - cell "Paolo Garcia paolo":
+          - button "Paolo Garcia paolo"
+        - cell "Engineering manager, apps"
+        - cell "Engineering"
+        - cell "Jose Reyes"
+      - row "Ramon Dela Cruz ramon Finance lead Finance Maria Santos":
+        - cell "Ramon Dela Cruz ramon":
+          - button "Ramon Dela Cruz ramon"
+        - cell "Finance lead"
+        - cell "Finance"
+        - cell "Maria Santos"
+- heading "Search" [level=2]
+- paragraph: Find a person or run an action
+- status

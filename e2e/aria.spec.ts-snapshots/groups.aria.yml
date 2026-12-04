@@ -1,0 +1,48 @@
+- link "Skip to content":
+  - /url: "#main"
+- navigation "Main":
+  - text: Talaan
+  - list:
+    - listitem:
+      - link "People":
+        - /url: /ui/people
+    - listitem:
+      - link "Groups":
+        - /url: /ui/groups
+    - listitem:
+      - link "Org":
+        - /url: /ui/org
+    - listitem:
+      - link "History":
+        - /url: /ui/history
+    - listitem:
+      - link "Me":
+        - /url: /ui/me
+- banner:
+  - button "Search people and actions Ctrl K"
+  - 'button "Theme: system. Change theme"'
+  - button "Sign out"
+  - link "Signed in as Maria Santos":
+    - /url: /ui/me
+    - text: ""
+- main:
+  - heading "Groups" [level=1]
+  - paragraph: Who belongs to which group. Pick a group to see its members.
+  - list "Groups":
+    - listitem:
+      - button "admins 1 Can change anything in the directory" [pressed]
+    - listitem:
+      - button "engineering 8 Everyone who builds the product"
+    - listitem:
+      - button "on-call 1 Paged when production breaks"
+    - listitem:
+      - button "people-team 3 Hiring, onboarding and people care"
+  - region "admins":
+    - heading "admins" [level=2]
+    - paragraph: 1 member · Can change anything in the directory
+    - list:
+      - listitem:
+        - button "Maria Santos Chief executive officer"
+- heading "Search" [level=2]
+- paragraph: Find a person or run an action
+- status
