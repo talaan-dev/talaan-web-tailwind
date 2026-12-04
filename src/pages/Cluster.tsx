@@ -1,29 +1,50 @@
-import { CircleCheck, Crown, Server } from 'lucide-react'
+import { CircleCheck, Crown, Pause, Play, Server } from 'lucide-react'
+import { useState } from 'react'
 import { ApiError, PROBLEM } from '@/api'
 import { Failed, Loading } from '@/components/States'
+import { Button } from '@/components/ui/button'
 import { useCluster } from '@/lib/queries'
 
 export function ClusterPage() {
-  const q = useCluster()
+  const [paused, setPaused] = useState(false) // M7: auto-updating content can be paused (WCAG 2.2.2)
+  const q = useCluster(paused)
   const s = q.data
   const err = q.error instanceof ApiError ? q.error : null
+  const stale = `Couldn't refresh. This is the status from ${new Date(q.dataUpdatedAt).toLocaleTimeString()}.`
 
   return (
     <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <h1 className="mb-1 text-2xl font-semibold">Cluster</h1>
-      <p className="mb-5 text-sm text-muted-foreground">Which servers keep the directory, and which one takes the changes. Refreshes every 10 seconds.</p>
+      {/* Always mounted: live regions inserted already filled are often missed (Carl). */}
+      <p role="status" className="sr-only">{q.isError && s ? stale : ''}</p>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          Which servers keep the directory, and which one takes the changes.{' '}
+          {paused ? 'Updates are paused.' : 'Refreshes every 10 seconds.'}
+        </p>
+        <Button variant="outline" size="sm" onClick={() => setPaused((p) => !p)}>
+          {paused ? <Play aria-hidden /> : <Pause aria-hidden />} {paused ? 'Resume updates' : 'Pause updates'}
+        </Button>
+      </div>
       {err?.type === PROBLEM.notClustered ? (
         <div className="rounded-xl border bg-card p-6">
           <Server className="mb-2 size-6 text-muted-foreground" aria-hidden />
           <p className="font-medium">This server runs on its own.</p>
           <p className="text-sm text-muted-foreground">To add failover, set up a Raft cluster. See "Running a cluster" in the Talaan docs.</p>
         </div>
-      ) : q.isError ? (
+      ) : q.isError && !s ? (
         <Failed what="the cluster status" error={q.error} retry={() => q.refetch()} />
       ) : !s ? (
         <Loading what="the cluster status" />
       ) : (
         <>
+          {q.isError && (
+            // M7: a failed refresh keeps the last status on screen instead of replacing it.
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+              <span>{stale}</span>
+              <Button variant="outline" size="sm" onClick={() => q.refetch()}>Try again</Button>
+            </div>
+          )}
           <dl className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
               ['Leader', s.leader != null ? `Member ${s.leader}` : 'None (electing)'],
