@@ -16,6 +16,21 @@ chart 0.7.0 with Talaan 0.6.0).
 - The search palette's hidden "Search" heading and description no longer sit in every page while
   the palette is closed; they now name and describe the open palette only.
 - The Cluster table reads "Member 1 (answered this page)" with a space.
+- The Cluster page's 10-second refresh can be paused and resumed, and a failed refresh keeps the
+  last status on screen with "Couldn't refresh" and a Try again button.
+- Each "Show org as of this" link on History has its own name for screen readers
+  ("… (change #12)").
+- The scrubber's keyboard tip shows on small screens too.
+- The search button shows ⌘ K on a Mac, and the shortcut is exposed as a shortcut
+  (`aria-keyshortcuts`) instead of being read as part of the button's name.
+- The theme button says what pressing it does ("Theme: system. Switch to light").
+- Copying a new temporary password after an admin reset is announced ("Copied to the clipboard.").
+- The org chart's time scrubber marks changes still ahead at 3:1 contrast, and the slider tells
+  screen readers which change it is on ("Change 5 of 24, …").
+- On phones, the bottom navigation bar now comes after the page in keyboard and screen-reader
+  order too, not only on screen.
+- The org chart can be moved with buttons instead of dragging, "Fit the whole org" fits larger
+  orgs (it can now zoom out to 10%), and two fingers pinch-zoom it on touch screens.
 
 ## [0.1.1] - 2026-12-04
 
