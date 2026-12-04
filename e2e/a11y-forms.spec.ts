@@ -44,8 +44,8 @@ test('S2: a rejected admin reset puts the cursor back in the password field', as
 test('S3: a polite status counts the rules met, once typing pauses, and is silent when empty', async ({ page }) => {
   await page.goto('/ui/me/password')
   const s = status(page)
-  await expect(page.getByRole('status').and(page.locator('.sr-only'))).toHaveCount(1) // there from the start
-  await expect(page.getByRole('status').and(page.locator('.sr-only'))).toHaveText('')
+  await expect(page.locator('form').getByRole('status')).toHaveCount(1) // there from the start
+  await expect(page.locator('form').getByRole('status')).toHaveText('')
 
   const next = page.getByLabel('New password', { exact: true })
   await next.pressSequentially('Bright', { delay: 50 })
@@ -55,7 +55,7 @@ test('S3: a polite status counts the rules met, once typing pauses, and is silen
   const total = (await page.getByRole('list', { name: 'Password rules' }).getByRole('listitem').count()).toString()
   await expect(s).toHaveText(`${total} of ${total} rules met`)
   await next.fill('')
-  await expect(page.getByRole('status').and(page.locator('.sr-only'))).toHaveText('')
+  await expect(page.locator('form').getByRole('status')).toHaveText('')
 })
 
 test('S3: the admin reset checklist has the same status', async ({ page }) => {
@@ -65,4 +65,25 @@ test('S3: the admin reset checklist has the same status', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue' }).click() // a generated password: every rule met
   const total = (await page.getByRole('list', { name: 'Password rules' }).getByRole('listitem').count()).toString()
   await expect(status(page)).toHaveText(`${total} of ${total} rules met`)
+})
+
+test('M10: when a throttle ends, the form unlocks and a polite status says so', async ({ page }) => {
+  await page.clock.install() // the page and the mock's throttle share this clock
+  await page.goto('/ui/me/password')
+  await page.getByLabel('New password', { exact: true }).fill('Bright-river-42')
+  await page.getByLabel('Type the new password again').fill('Bright-river-42')
+  const submit = page.getByRole('button', { name: 'Change password' })
+  for (let i = 0; i < 4; i++) {
+    await page.getByLabel('Current password').fill('wrong-password')
+    await submit.click()
+    await expect(page.getByLabel('Current password')).toHaveValue('')
+  }
+  await expect(page.getByRole('alert')).toContainText('Too many attempts')
+  await expect(submit).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('status').filter({ hasText: 'You can try again now.' })).toHaveCount(0)
+
+  await page.clock.fastForward('02:01')
+  await expect(page.getByRole('status').filter({ hasText: 'You can try again now.' })).toHaveCount(1)
+  await expect(page.getByRole('alert').filter({ hasText: 'Too many attempts' })).toHaveCount(0)
+  await expect(submit).toHaveAttribute('aria-disabled', 'false')
 })

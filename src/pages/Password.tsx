@@ -29,7 +29,8 @@ export function PasswordPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [banner, setBanner] = useState<{ text: string; until?: number } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [, tick] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  const [said, setSaid] = useState('') // polite status: the end of a throttle (M10)
   const abort = useRef<AbortController | null>(null)
   // Leaving the page abandons an in-flight change (the server may still apply it; the UI won't claim either way).
   useEffect(() => {
@@ -47,7 +48,15 @@ export function PasswordPage() {
   // Re-render each second while a throttle or lockout is counting down.
   useEffect(() => {
     if (!banner?.until) return
-    const t = setInterval(() => (Date.now() > banner.until! ? setBanner(null) : tick((n) => n + 1)), 1000)
+    const until = banner.until
+    const t = setInterval(() => {
+      const n = Date.now()
+      setNow(n)
+      if (n >= until) {
+        setBanner(null) // ends the interval too
+        setSaid('You can try again now.')
+      }
+    }, 1000)
     return () => clearInterval(t)
   }, [banner])
 
@@ -55,11 +64,12 @@ export function PasswordPage() {
   if (gated || !me || !policy) return gated
   const forbidden = forbiddenValues(me.attributes)
   const rules = policyRules(policy, forbidden)
-  const blocked = !!banner?.until && banner.until > Date.now()
+  const blocked = !!banner?.until && banner.until > now
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy || blocked) return // Enter still submits a form whose button is aria-disabled
+    setSaid('')
     const r = passwordSchema(policy!, forbidden).safeParse(v)
     if (!r.success) {
       setErrors(Object.fromEntries(r.error.issues.map((i) => [i.path[0], i.message])))
@@ -117,6 +127,7 @@ export function PasswordPage() {
         </p>
       )}
       <p className="mb-5 text-sm text-muted-foreground">You'll stay signed in here. Other browsers and devices will be signed out.</p>
+      <p role="status" className="sr-only">{said}</p>
       {banner && (
         <p role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
           {banner.text}
