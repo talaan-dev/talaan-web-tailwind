@@ -1,0 +1,17 @@
+- main:
+  - text: Talaan
+  - heading "Sign in" [level=1]
+  - text: Username
+  - textbox "Username"
+  - text: Password
+  - textbox "Password"
+  - button "Sign in"
+  - paragraph:
+    - text: "Prototype: sign in as"
+    - code: maria
+    - text: or
+    - code: carla
+    - text: with
+    - code: Old-password-1
+    - text: .
+- status

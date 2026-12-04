@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PasswordRules } from '@/components/PasswordRules'
-import { gate } from '@/components/States'
+import { gate } from '@/components/gate'
 import { useMe } from '@/lib/queries'
-import { useToast } from '@/lib/toast'
+import { useToast } from '@/lib/use-toast'
 
 type Field = 'current' | 'next' | 'confirm'
 const LABELS: Record<Field, string> = { current: 'Current password', next: 'New password', confirm: 'Type the new password again' }

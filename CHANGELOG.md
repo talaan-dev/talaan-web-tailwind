@@ -10,6 +10,7 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ### Fixed (accessibility)
 
+- Filtering People tells screen readers how many people match, once typing pauses.
 - When a "too many attempts" wait on Change password ends, the form unlocks by itself and screen
   readers hear "You can try again now."
 

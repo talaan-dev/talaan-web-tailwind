@@ -1,9 +1,8 @@
 import { AnimatePresence, m } from 'motion/react'
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
+import { Ctx } from './use-toast'
 
 // Not sonner: it injects a <style> element without our CSP nonce.
-const Ctx = createContext<(msg: string) => void>(() => {})
-export const useToast = () => useContext(Ctx)
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<{ id: number; msg: string }[]>([])

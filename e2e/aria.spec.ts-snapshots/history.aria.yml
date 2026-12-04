@@ -1,0 +1,126 @@
+- link "Skip to content":
+  - /url: "#main"
+- navigation "Main":
+  - text: Talaan
+  - list:
+    - listitem:
+      - link "People":
+        - /url: /ui/people
+    - listitem:
+      - link "Groups":
+        - /url: /ui/groups
+    - listitem:
+      - link "Org":
+        - /url: /ui/org
+    - listitem:
+      - link "History":
+        - /url: /ui/history
+    - listitem:
+      - link "Me":
+        - /url: /ui/me
+- banner:
+  - button "Search people and actions Ctrl K"
+  - 'button "Theme: system. Change theme"'
+  - button "Sign out"
+  - link "Signed in as Maria Santos":
+    - /url: /ui/me
+    - text: ""
+- main:
+  - heading "History" [level=1]
+  - paragraph: Every change to the directory, newest first. Open any point to see the org as it was.
+  - list:
+    - listitem:
+      - text: "/#\\d+ Ana Cruz: title is now Chief people officer Nov \\d+, \\d+, \\d+:\\d+ AM · by Maria Santos/"
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=23
+    - listitem:
+      - text: /#\d+ Ben Torres left Oct \d+, \d+, \d+:\d+ PM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=22
+    - listitem:
+      - text: /#\d+ Kai Lim joined as Frontend engineer Sep 7, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=21
+    - listitem:
+      - text: "/#\\d+ Liza Bautista: title is now Director, platform Jun 1, \\d+, \\d+:\\d+ AM · by Maria Santos/"
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=20
+    - listitem:
+      - text: "/#\\d+ Mark Villanueva: title is now Staff site reliability engineer, now reports to Jose Reyes Apr \\d+, \\d+, \\d+:\\d+ AM · by Maria Santos/"
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=19
+    - listitem:
+      - text: /#\d+ Nina Ocampo joined as Recruiter Feb 2, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=18
+    - listitem:
+      - text: /#\d+ Rose Navarro left Nov \d+, \d+, \d+:\d+ PM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=17
+    - listitem:
+      - text: /#\d+ Luis Castillo joined as People partner Sep 1, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=16
+    - listitem:
+      - text: "/#\\d+ Joy Mendoza: title is now Senior backend engineer Aug \\d+, \\d+, \\d+:\\d+ PM · by Maria Santos/"
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=15
+    - listitem:
+      - text: /#\d+ Dan Aquino joined as Mobile engineer Jul 1, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=14
+    - listitem:
+      - text: /#\d+ Ben Torres joined as Backend engineer May \d+, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=13
+    - listitem:
+      - text: "/#\\d+ Carla Ramos: now reports to Paolo Garcia Mar \\d+, \\d+, \\d+:\\d+ AM · by Maria Santos/"
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=12
+    - listitem:
+      - text: /#\d+ Paolo Garcia joined as Engineering manager, apps Mar 3, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=11
+    - listitem:
+      - text: /#\d+ Ella Flores joined as Accountant Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=10
+    - listitem:
+      - text: /#9 Rose Navarro joined as Recruiter Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=9
+    - listitem:
+      - text: /#8 Carla Ramos joined as Frontend engineer Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=8
+    - listitem:
+      - text: /#7 Joy Mendoza joined as Backend engineer Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=7
+    - listitem:
+      - text: /#6 Mark Villanueva joined as Site reliability engineer Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=6
+    - listitem:
+      - text: /#5 Liza Bautista joined as Engineering manager, platform Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=5
+    - listitem:
+      - text: /#4 Ramon Dela Cruz joined as Finance lead Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=4
+    - listitem:
+      - text: /#3 Ana Cruz joined as VP people Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=3
+    - listitem:
+      - text: /#2 Jose Reyes joined as VP engineering Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=2
+    - listitem:
+      - text: /#1 Maria Santos joined as Chief executive officer Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
+      - link "Show org as of this":
+        - /url: /ui/org?asOf=1
+- heading "Search" [level=2]
+- paragraph: Find a person or run an action
+- status
