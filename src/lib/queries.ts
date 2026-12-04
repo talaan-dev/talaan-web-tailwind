@@ -3,7 +3,8 @@ import { api } from '@/api'
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: ({ signal }) => api.me(signal) })
 export const useGroups = () => useQuery({ queryKey: ['groups'], queryFn: ({ signal }) => api.groups({}, signal) })
-export const useCluster = () => useQuery({ queryKey: ['cluster'], queryFn: ({ signal }) => api.cluster(signal), retry: false, refetchInterval: 10_000 })
+export const useCluster = (paused = false) =>
+  useQuery({ queryKey: ['cluster'], queryFn: ({ signal }) => api.cluster(signal), retry: false, refetchInterval: paused ? false : 10_000 })
 export const useTimeline = () => useQuery({ queryKey: ['timeline'], queryFn: ({ signal }) => api.timeline(signal) })
 /** The change feed (/ui/api/events) is for directory managers and the configured admin only
  *  (can.admin); the server refuses everyone else, so we don't even ask. */

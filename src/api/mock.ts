@@ -187,6 +187,7 @@ export const mockApi = {
   },
   async cluster(): Promise<ClusterStatus> {
     held()
+    boom('cluster')
     if (whoami() !== ROOT) throw new ApiError(403, PROBLEM.forbidden, 'Only the configured administrator can see the cluster.')
     // ?cluster=none previews a single server.
     if (new URLSearchParams(location.search).get('cluster') === 'none')
