@@ -8,6 +8,8 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### Fixed (accessibility)
 
 - Filtering People tells screen readers how many people match, once typing pauses.
@@ -31,6 +33,12 @@ chart 0.7.0 with Talaan 0.6.0).
   order too, not only on screen.
 - The org chart can be moved with buttons instead of dragging, "Fit the whole org" fits larger
   orgs (it can now zoom out to 10%), and two fingers pinch-zoom it on touch screens.
+
+### Known limitations
+
+- These fixes are checked with automated browser tests (focus, accessibility-tree snapshots,
+  computed contrast, simulated touch). No screen-reader pass (NVDA, VoiceOver) and no test on a
+  real phone have been done yet.
 
 ## [0.1.1] - 2026-12-04
 
@@ -129,6 +137,7 @@ chart 0.7.0 with Talaan 0.6.0).
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.
 - Docs: design plan (`docs/DESIGN.md`) and API needs (`docs/API-NEEDS.md`).
 
-[Unreleased]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/talaan-dev/talaan-web-tailwind/releases/tag/v0.1.0
