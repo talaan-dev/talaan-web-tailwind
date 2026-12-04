@@ -11,8 +11,6 @@ chart 0.7.0 with Talaan 0.6.0).
 ### Fixed (accessibility)
 
 - Filtering People tells screen readers how many people match, once typing pauses.
-- The Cluster page's 10-second refresh can be paused and resumed, and a failed refresh keeps the
-  last status on screen with "Couldn't refresh" and a Try again button.
 
 ## [0.1.1] - 2026-12-04
 
