@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { first } from '@/api'
 import { Avatar } from '@/components/Avatar'
 import { Input } from '@/components/ui/input'
@@ -19,6 +19,13 @@ export function PeoplePage() {
   const shown = people
     .filter((p) => `${first(p, 'cn')} ${first(p, 'uid')} ${first(p, 'title')} ${first(p, 'mail')}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => first(a, 'cn').localeCompare(first(b, 'cn')))
+  // M6: say how many match once typing pauses; silent while the filter is empty.
+  const [said, setSaid] = useState('')
+  const count = shown.length
+  useEffect(() => {
+    const t = setTimeout(() => setSaid(q === '' ? '' : count === 0 ? 'No one matches' : count === 1 ? '1 person matches' : `${count} people match`), 800)
+    return () => clearTimeout(t)
+  }, [q, count])
   const blocked = gate('people', pq)
   if (blocked) return blocked
   if (!people.length)
@@ -37,6 +44,7 @@ export function PeoplePage() {
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name, username, title" aria-label="Filter people" className="pl-8" />
         </div>
       </div>
+      <p role="status" className="sr-only">{said}</p>
       <div className="overflow-hidden rounded-lg border bg-card">
         <table className="w-full text-sm">
           <caption className="sr-only">Everyone in the directory</caption>

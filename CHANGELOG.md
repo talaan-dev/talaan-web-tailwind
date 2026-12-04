@@ -8,6 +8,10 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+### Fixed (accessibility)
+
+- Filtering People tells screen readers how many people match, once typing pauses.
+
 ## [0.1.1] - 2026-12-04
 
 ### Changed
