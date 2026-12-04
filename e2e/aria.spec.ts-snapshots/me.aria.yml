@@ -19,8 +19,8 @@
       - link "Me":
         - /url: /ui/me
 - banner:
-  - button "Search people and actions Ctrl K"
-  - 'button "Theme: system. Change theme"'
+  - button "Search people and actions"
+  - 'button "Theme: system. Switch to light"'
   - button "Sign out"
   - link "Signed in as Maria Santos":
     - /url: /ui/me

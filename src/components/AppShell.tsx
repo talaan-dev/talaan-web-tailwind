@@ -21,6 +21,11 @@ const NAV: { section: Section; to: string; label: string; icon: typeof Users }[]
   { section: 'me', to: '/me', label: 'Me', icon: User },
 ]
 
+// m3: show the shortcut the way this platform writes it (the handler accepts both).
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+// m4: the theme button says what pressing it does (same order as useTheme's cycle).
+const NEXT_THEME = { system: 'light', light: 'dark', dark: 'system' } as const
+
 export function AppShell() {
   const me = useMe().data
   const people = usePeople().data ?? []
@@ -94,14 +99,15 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => setPalette(true)}
+            aria-keyshortcuts={MAC ? 'Meta+K' : 'Control+K'}
             className="flex h-9 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-sm text-muted-foreground hover:border-input md:max-w-md"
           >
             <Search className="size-4" aria-hidden />
             <span className="flex-1 text-left">Search people and actions</span>
-            <kbd className="hidden rounded border bg-card px-1.5 font-mono text-xs sm:inline">Ctrl K</kbd>
+            <kbd aria-hidden className="hidden rounded border bg-card px-1.5 font-mono text-xs sm:inline">{MAC ? '⌘ K' : 'Ctrl K'}</kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={cycle} aria-label={`Theme: ${pref}. Change theme`}>
+            <Button variant="ghost" size="icon" onClick={cycle} aria-label={`Theme: ${pref}. Switch to ${NEXT_THEME[pref]}`}>
               <ThemeIcon aria-hidden />
             </Button>
             <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out">

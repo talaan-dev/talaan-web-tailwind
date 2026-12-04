@@ -78,7 +78,7 @@ export function Scrubber({
       <p className="mt-1 text-sm text-muted-foreground" aria-hidden>
         <span className="tabular">Change {seq - first.seq + 1} of {span + 1}</span>: {describeAt(seq)}
       </p>
-      <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
+      <p className="mt-0.5 text-xs text-muted-foreground">
         Tip: focus the slider and use ← → to step one change at a time, Home and End to jump to the start or now.
       </p>
     </div>

@@ -191,6 +191,8 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                   {copied ? <Check aria-hidden /> : <Copy aria-hidden />} {copied ? 'Copied' : 'Copy'}
                 </Button>
               </div>
+              {/* m5: say it was copied. Inside the dialog: a modal hides the page's toast region from screen readers. */}
+              <p role="status" className="sr-only">{copied ? 'Copied to the clipboard.' : ''}</p>
               <p className="-mt-2 mb-4 text-xs text-muted-foreground">After pasting it, clear your clipboard (and clipboard history, if you use it).</p>
               <DialogFooter>
                 <Button onClick={close}>Done</Button>

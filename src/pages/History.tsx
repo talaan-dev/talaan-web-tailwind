@@ -29,7 +29,7 @@ export function HistoryPage() {
               <span className="tabular block text-xs text-muted-foreground">{when(e.at_ms)} · by {names.get(normDn(e.actor)) ?? rdnValue(e.actor)}</span>
             </span>
             <Link to="/org" search={{ asOf: e.seq }} className="text-sm font-medium text-tide underline-offset-4 hover:underline">
-              Show org as of this
+              Show org as of this<span className="sr-only"> (change #{e.seq})</span>
             </Link>
           </li>
         ))}
