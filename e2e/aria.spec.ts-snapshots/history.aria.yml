@@ -121,6 +121,4 @@
       - text: /#1 Maria Santos joined as Chief executive officer Jan 6, \d+, \d+:\d+ AM · by Maria Santos/
       - link "Show org as of this":
         - /url: /ui/org?asOf=1
-- heading "Search" [level=2]
-- paragraph: Find a person or run an action
 - status

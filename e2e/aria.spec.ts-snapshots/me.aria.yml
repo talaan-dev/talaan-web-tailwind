@@ -60,6 +60,4 @@
   - region "My team":
     - heading "My team" [level=2]
     - paragraph: No teammates share your manager.
-- heading "Search" [level=2]
-- paragraph: Find a person or run an action
 - status
