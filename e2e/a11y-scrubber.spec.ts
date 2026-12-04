@@ -4,6 +4,9 @@ import { expect, test, type Page } from '@playwright/test'
 
 /** WCAG contrast of two computed CSS colours ("rgb(...)"). */
 async function contrast(page: Page, fg: string, bg: string) {
+  // Only plain rgb() makes sense below; an oklch() or alpha colour must fail loudly, not give a ratio (Carl).
+  expect(fg).toMatch(/^rgb\(/)
+  expect(bg).toMatch(/^rgb\(/)
   return page.evaluate(([a, b]) => {
     const lum = (c: string) => {
       const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
