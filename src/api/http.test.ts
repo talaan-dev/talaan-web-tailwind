@@ -48,6 +48,15 @@ describe('http client against the stub', () => {
     expect(noSession).toHaveBeenCalledWith('/ui/', true)
   })
 
+  it('every 401 after a working session says expired, even when several land at once (S8)', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    await api.me()
+    stub.expire()
+    await Promise.all([rejects(api.timeline()), rejects(api.timeline())])
+    expect(noSession.mock.calls).toEqual([['/ui/', true], ['/ui/', true]])
+  })
+
   it('wrong sign-in is its own type and does not redirect', async () => {
     const err = await rejects(client().login({ username: 'maria', password: 'nope' }))
     expect(err.type).toBe(PROBLEM.invalidCredentials)

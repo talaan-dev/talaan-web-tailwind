@@ -102,8 +102,7 @@ export function createHttpApi(opts: Opts = {}) {
     const err = await problem(res)
     if (err.type === PROBLEM.noSession) {
       csrf = null
-      onNoSession(typeof location === 'undefined' ? '/ui/' : safeNext(location.pathname + location.search), hadSession)
-      hadSession = false
+      onNoSession(typeof location === 'undefined' ? '/ui/' : safeNext(location.pathname + location.search), hadSession) // not reset: parallel 401s must all say 'expired'
     }
     if (err.type === PROBLEM.passwordChangeRequired) onChangeRequired()
     throw err
@@ -130,6 +129,7 @@ export function createHttpApi(opts: Opts = {}) {
         if (!(e instanceof ApiError && e.type === PROBLEM.noSession)) throw e // no session: already signed out
       }
       csrf = null
+      hadSession = false // signing out on purpose is not 'expired'
     },
     async me(signal?: AbortSignal): Promise<Me> {
       const me = await call<Me>('GET /ui/api/me', { signal })
