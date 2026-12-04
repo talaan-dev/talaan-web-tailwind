@@ -103,7 +103,7 @@ test('self-service: only Org and Me; change password needs the current one', asy
   await page.getByLabel('New password', { exact: true }).fill(next)
   await page.getByLabel('Type the new password again').fill(next)
   await page.getByRole('button', { name: 'Change password' }).click()
-  await expect(page.getByText("That's not your current password.")).toBeVisible()
+  await expect(page.getByLabel('Current password')).toHaveAccessibleDescription(/That's not your current password/)
   await page.getByLabel('Current password').fill(PW)
   await page.getByRole('button', { name: 'Change password' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Password changed' })).toBeVisible()

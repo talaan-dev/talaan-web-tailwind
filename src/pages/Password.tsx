@@ -1,4 +1,3 @@
-import { Check, Circle } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -6,12 +5,14 @@ import { api, ApiError, forbiddenValues, passwordSchema, policyRules, PROBLEM, u
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PasswordRules } from '@/components/PasswordRules'
 import { gate } from '@/components/States'
 import { useMe } from '@/lib/queries'
 import { useToast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 
 type Field = 'current' | 'next' | 'confirm'
+const LABELS: Record<Field, string> = { current: 'Current password', next: 'New password', confirm: 'Type the new password again' }
+const FIELDS = Object.keys(LABELS) as Field[]
 const empty = { current: '', next: '', confirm: '' }
 
 const wait = (s: number) => (s >= 90 ? `${Math.ceil(s / 60)} minutes` : s > 60 ? 'a minute or two' : `${s} seconds`)
@@ -36,6 +37,12 @@ export function PasswordPage() {
     return () => abort.current?.abort()
   }, [])
   const ids = { current: useId(), next: useId(), confirm: useId(), rules: useId() }
+
+  // After a failed submit, put the cursor where the first problem is (S2).
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [errors])
 
   // Re-render each second while a throttle or lockout is counting down.
   useEffect(() => {
@@ -85,9 +92,9 @@ export function PasswordPage() {
     }
   }
 
-  const field = (name: Field, label: string, autoComplete: string, extra?: string) => (
+  const field = (name: Field, autoComplete: string, extra?: string) => (
     <div className="space-y-1.5">
-      <Label htmlFor={ids[name]}>{label}</Label>
+      <Label htmlFor={ids[name]}>{LABELS[name]}</Label>
       <Input
         id={ids[name]}
         type="password"
@@ -115,22 +122,27 @@ export function PasswordPage() {
           {banner.text}
         </p>
       )}
-      <form onSubmit={submit} noValidate className="space-y-4 rounded-xl border bg-card p-5">
-        {field('current', 'Current password', 'current-password')}
-        {field('next', 'New password', 'new-password', ids.rules)}
-        <ul id={ids.rules} aria-label="Password rules" className="space-y-1 text-sm">
-          {rules.map((r) => {
-            const ok = v.next !== '' && r.ok(v.next)
-            return (
-              <li key={r.id} className={cn('flex items-center gap-2', ok ? 'text-foreground' : 'text-muted-foreground')}>
-                {ok ? <Check className="size-4 text-tide" aria-hidden /> : <Circle className="size-3.5" aria-hidden />}
-                {r.label}
-                <span className="sr-only">{ok ? '(met)' : '(not met yet)'}</span>
+      {FIELDS.some((k) => errors[k]) && (
+        // No role=alert: focus goes to the first bad field, which reads its error; an alert would say it twice (Carl).
+        <div data-error-summary className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm">
+          <p className="font-medium text-destructive">Check the highlighted fields:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {FIELDS.filter((k) => errors[k]).map((k) => (
+              <li key={k}>
+                <a href={`#${ids[k]}`} className="underline underline-offset-2"
+                  onClick={(e) => { e.preventDefault(); document.getElementById(ids[k])?.focus() }}>
+                  {errors[k]}
+                </a>
               </li>
-            )
-          })}
-        </ul>
-        {field('confirm', 'Type the new password again', 'new-password')}
+            ))}
+          </ul>
+        </div>
+      )}
+      <form ref={form} onSubmit={submit} noValidate className="space-y-4 rounded-xl border bg-card p-5">
+        {field('current', 'current-password')}
+        {field('next', 'new-password', ids.rules)}
+        <PasswordRules id={ids.rules} rules={rules} value={v.next} />
+        {field('confirm', 'new-password')}
         {/* aria-disabled, not disabled: a disabled button drops keyboard focus to <body> (S1). */}
         <Button type="submit" aria-disabled={busy || blocked} className="w-full sm:w-auto">
           {busy ? 'Changing password…' : 'Change password'}
