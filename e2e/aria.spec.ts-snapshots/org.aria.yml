@@ -64,6 +64,4 @@
   - slider "Show the org as of": /\d+/
   - button "Next change" [disabled]
   - paragraph: "Tip: focus the slider and use ← → to step one change at a time, Home and End to jump to the start or now."
-- heading "Search" [level=2]
-- paragraph: Find a person or run an action
 - status

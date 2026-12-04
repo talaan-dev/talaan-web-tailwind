@@ -48,8 +48,8 @@
         - columnheader "LDAP"
         - columnheader "API"
     - rowgroup:
-      - row /Member 1\(answered this page\) Leader ldaps:\/\/talaan-0\.talaan:\d+ https:\/\/talaan-0\.talaan:\d+/:
-        - cell "Member 1(answered this page)"
+      - row /Member 1 \(answered this page\) Leader ldaps:\/\/talaan-0\.talaan:\d+ https:\/\/talaan-0\.talaan:\d+/:
+        - cell "Member 1 (answered this page)"
         - cell "Leader"
         - cell /ldaps:\/\/talaan-0\.talaan:\d+/
         - cell /https:\/\/talaan-0\.talaan:\d+/
@@ -69,6 +69,4 @@
         - cell /ldaps:\/\/talaan-3\.talaan:\d+/
         - cell /https:\/\/talaan-3\.talaan:\d+/
   - paragraph: This is member 1's view of the cluster. Talaan doesn't report each member's health here yet.
-- heading "Search" [level=2]
-- paragraph: Find a person or run an action
 - status

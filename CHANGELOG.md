@@ -13,6 +13,9 @@ chart 0.7.0 with Talaan 0.6.0).
 - Filtering People tells screen readers how many people match, once typing pauses.
 - When a "too many attempts" wait on Change password ends, the form unlocks by itself and screen
   readers hear "You can try again now."
+- The search palette's hidden "Search" heading and description no longer sit in every page while
+  the palette is closed; they now name and describe the open palette only.
+- The Cluster table reads "Member 1 (answered this page)" with a space.
 
 ## [0.1.1] - 2026-12-04
 

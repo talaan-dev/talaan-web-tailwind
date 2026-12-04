@@ -60,7 +60,7 @@ export function ClusterPage() {
                   return (
                     <tr key={id} className="border-b last:border-0">
                       <td className="px-4 py-2.5">
-                        <span className="tabular font-medium">Member {id}</span>
+                        <span className="tabular font-medium">Member {id}</span>{' '}
                         {n === s.id && <span className="ml-2 text-xs text-muted-foreground">(answered this page)</span>}
                       </td>
                       <td className="px-4 py-2.5">
