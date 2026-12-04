@@ -30,7 +30,10 @@ chart 0.7.0 with Talaan 0.6.0).
 - The org chart's time scrubber marks changes still ahead at 3:1 contrast, and the slider tells
   screen readers which change it is on ("Change 5 of 24, …").
 - On phones, the bottom navigation bar now comes after the page in keyboard and screen-reader
-  order too, not only on screen.
+  order too, not only on screen. A navigation link that has focus keeps it when the window
+  crosses between the phone and wide layouts.
+- The Cluster page has a status region that announces "No leader right now" when the cluster
+  loses its leader while the page is open.
 - The org chart can be moved with buttons instead of dragging, "Fit the whole org" fits larger
   orgs (it can now zoom out to 10%), and two fingers pinch-zoom it on touch screens.
 

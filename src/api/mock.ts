@@ -192,7 +192,9 @@ export const mockApi = {
     // ?cluster=none previews a single server.
     if (new URLSearchParams(location.search).get('cluster') === 'none')
       throw new ApiError(404, PROBLEM.notClustered, 'This server is not part of a cluster.')
-    return wait({ ...CLUSTER, last_applied: LOG.length })
+    // ?cluster=leaderless previews an election in progress.
+    const leaderless = new URLSearchParams(location.search).get('cluster') === 'leaderless'
+    return wait({ ...CLUSTER, last_applied: LOG.length, ...(leaderless ? { leader: null } : {}) })
   },
   async history(dn: string): Promise<DirEvent[]> {
     held()
