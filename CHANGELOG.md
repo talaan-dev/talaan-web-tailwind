@@ -8,6 +8,8 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
 ### Changed
 
 - Org chart keys follow the standard tree pattern: ↓/↑ move to the next/previous person shown,
@@ -33,6 +35,11 @@ chart 0.7.0 with Talaan 0.6.0).
   cursor on the first one; a rejected admin reset puts it back in the password field.
 - The password checklist tells screen readers "N of M rules met" once typing pauses, on both the
   change-password page and the admin reset.
+
+### Known limitations
+
+- These fixes are checked with automated browser tests (focus, accessibility-tree attributes,
+  computed contrast). No screen-reader pass (NVDA, VoiceOver) has been done yet.
 
 ## [0.1.0] - 2026-12-04
 
@@ -98,5 +105,6 @@ chart 0.7.0 with Talaan 0.6.0).
 - CI: `npm ci --ignore-scripts`, `npm audit` (fails on high), lint, unit and e2e tests, build.
 - Docs: design plan (`docs/DESIGN.md`) and API needs (`docs/API-NEEDS.md`).
 
-[Unreleased]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/talaan-dev/talaan-web-tailwind/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/talaan-dev/talaan-web-tailwind/releases/tag/v0.1.0
