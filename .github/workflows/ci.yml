@@ -37,10 +37,17 @@ jobs:
           # errexit ignores a "! cmd" that isn't last, so assert with if (Kyle)
           if grep -qE '^\[[^]]+\]: ' "$RUNNER_TEMP/notes.md"; then echo "link definitions leaked into the notes"; exit 1; fi
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
-      - name: The verify command in the notes uses flags gh supports
+      # The same command release.yml runs, on the published v0.1.0: a real end-to-end check of the
+      # verify step (it only runs on tags), and v0.1.0's cryptographic verification.
+      - name: The published v0.1.0 verifies (the release job's command)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/talaan-dev/talaan-web-tailwind
+          DIGEST: sha256:1398ab67a529c531b6a06d43c944d1e159ccf38a49d361f96bd0b406a3fcfa70
         run: |
-          h="$(gh attestation verify --help)"
-          for f in --repo --signer-workflow; do grep -q -- "$f" <<<"$h" || { echo "gh lacks $f"; exit 1; }; done
+          gh attestation verify "oci://${IMAGE}@${DIGEST}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
       - name: The production bundle talks to Talaan, not the mock
         run: "! grep -rlE 'Old-password-1|mock-csrf' dist/"
       - name: No inline scripts or styles in the build (CSP)
