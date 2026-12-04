@@ -10,6 +10,13 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ### Fixed (accessibility)
 
+- Each "Show org as of this" link on History has its own name for screen readers
+  ("… (change #12)").
+- The scrubber's keyboard tip shows on small screens too.
+- The search button shows ⌘ K on a Mac, and the shortcut is exposed as a shortcut
+  (`aria-keyshortcuts`) instead of being read as part of the button's name.
+- The theme button says what pressing it does ("Theme: system. Switch to light").
+- Copying a new temporary password after an admin reset is announced ("Copied to the clipboard.").
 - Filtering People tells screen readers how many people match, once typing pauses.
 
 ## [0.1.1] - 2026-12-04

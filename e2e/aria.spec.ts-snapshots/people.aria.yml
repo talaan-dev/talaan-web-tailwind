@@ -19,8 +19,8 @@
       - link "Me":
         - /url: /ui/me
 - banner:
-  - button "Search people and actions Ctrl K"
-  - 'button "Theme: system. Change theme"'
+  - button "Search people and actions"
+  - 'button "Theme: system. Switch to light"'
   - button "Sign out"
   - link "Signed in as Maria Santos":
     - /url: /ui/me
@@ -29,6 +29,7 @@
   - heading "People" [level=1]
   - textbox "Filter people":
     - /placeholder: Filter by name, username, title
+  - status
   - table "Everyone in the directory":
     - caption: Everyone in the directory
     - rowgroup:
