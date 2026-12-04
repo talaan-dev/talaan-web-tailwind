@@ -10,8 +10,6 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ### Fixed (accessibility)
 
-- The org chart's time scrubber marks changes still ahead at 3:1 contrast, and the slider tells
-  screen readers which change it is on ("Change 5 of 24, …").
 - Filtering People tells screen readers how many people match, once typing pauses.
 
 ## [0.1.1] - 2026-12-04
