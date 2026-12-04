@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { Boxes, History, KeyRound, LogOut, Monitor, Moon, Network, Search, Server, Sun, User, Users } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, first, type Section } from '@/api'
 import { useToast } from '@/lib/use-toast'
@@ -82,8 +82,29 @@ export function AppShell() {
 
   const run = (f: () => void) => () => (setPalette(false), f())
   const wide = useWide()
+  // Crossing the breakpoint remounts the nav, which drops focus to <body> if it was in there (Carl).
+  // The media query's change event fires before React re-renders, so note the focused link then,
+  // and refocus its twin in the new nav (or main) once it's in the DOM.
+  const navRef = useRef<HTMLElement>(null)
+  const refocus = useRef<string | null>(null)
+  useEffect(() => {
+    const mq = matchMedia(WIDE)
+    const note = () => {
+      const a = document.activeElement
+      refocus.current = a && navRef.current?.contains(a) ? (a.getAttribute('href') ?? '') : null
+    }
+    mq.addEventListener('change', note)
+    return () => mq.removeEventListener('change', note)
+  }, [])
+  useLayoutEffect(() => {
+    const href = refocus.current
+    refocus.current = null
+    if (href === null) return
+    const twin = href ? navRef.current?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`) : null
+    ;(twin ?? document.getElementById('main'))?.focus()
+  }, [wide])
   const navBar = (
-    <nav aria-label="Main" className="flex shrink-0 border-t bg-card md:w-56 md:flex-col md:border-t-0 md:border-r">
+    <nav ref={navRef} aria-label="Main" className="flex shrink-0 border-t bg-card md:w-56 md:flex-col md:border-t-0 md:border-r">
       <div className="hidden items-center gap-2 px-5 py-5 md:flex">
         <span aria-hidden className="grid size-8 place-items-center rounded-md bg-primary font-heading font-bold text-primary-foreground">t</span>
         <span className="font-heading text-lg font-semibold">Talaan</span>
