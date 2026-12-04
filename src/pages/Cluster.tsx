@@ -10,10 +10,13 @@ export function ClusterPage() {
   const q = useCluster(paused)
   const s = q.data
   const err = q.error instanceof ApiError ? q.error : null
+  const stale = `Couldn't refresh. This is the status from ${new Date(q.dataUpdatedAt).toLocaleTimeString()}.`
 
   return (
     <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <h1 className="mb-1 text-2xl font-semibold">Cluster</h1>
+      {/* Always mounted: live regions inserted already filled are often missed (Carl). */}
+      <p role="status" className="sr-only">{q.isError && s ? stale : ''}</p>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           Which servers keep the directory, and which one takes the changes.{' '}
@@ -37,8 +40,8 @@ export function ClusterPage() {
         <>
           {q.isError && (
             // M7: a failed refresh keeps the last status on screen instead of replacing it.
-            <div role="status" className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
-              <span>Couldn't refresh. This is the status from {new Date(q.dataUpdatedAt).toLocaleTimeString()}.</span>
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+              <span>{stale}</span>
               <Button variant="outline" size="sm" onClick={() => q.refetch()}>Try again</Button>
             </div>
           )}
