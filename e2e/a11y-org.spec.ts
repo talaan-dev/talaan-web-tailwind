@@ -119,12 +119,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await tree(page, /Maria Santos/).focus()
       await page.keyboard.press('ArrowDown') // keyboard focus → :focus-visible ring
       await expect(ana).toBeFocused()
-      const [ring, card] = await ana.evaluate((el) => {
-        const s = getComputedStyle(el)
-        const ringShadow = /((?:rgba?|oklch|color)\([^)]*\)) 0px 0px 0px [1-9]/.exec(s.boxShadow) // the spread one, not the drop shadow
-        return [ringShadow?.[1] ?? '', s.backgroundColor]
-      })
-      expect(await contrast(page, ring, card)).toBeGreaterThanOrEqual(3) // S7
+      // Polled: the ring can still be fading in (CI saw a half-drawn shadow), so wait until it has settled.
+      await expect.poll(async () => {
+        const [ring, card] = await ana.evaluate((el) => {
+          const s = getComputedStyle(el)
+          const ringShadow = /((?:rgba?|oklch|color)\([^)]*\)) 0px 0px 0px (?!0px)/.exec(s.boxShadow) // the spread one, not the drop shadow
+          return [ringShadow?.[1] ?? '', s.backgroundColor]
+        })
+        return ring ? contrast(page, ring, card) : 0
+      }).toBeGreaterThanOrEqual(3) // S7
     })
   })
 }
