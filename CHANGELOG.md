@@ -10,6 +10,7 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ### Fixed (accessibility)
 
+- Filtering People tells screen readers how many people match, once typing pauses.
 - The search palette's hidden "Search" heading and description no longer sit in every page while
   the palette is closed; they now name and describe the open palette only.
 - The Cluster table reads "Member 1 (answered this page)" with a space.
