@@ -50,6 +50,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (busy) return
     const failed = rules.find((r) => !r.ok(pw))
     if (failed) return setError(`The password must meet: ${failed.label.toLowerCase()}.`)
     if (charCount(pw) > policy!.max_length) return setError(`The password can have at most ${policy!.max_length} characters.`)
@@ -102,10 +103,11 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
                 <Button variant="outline" onClick={close}>Cancel</Button>
                 <Button
                   onClick={() => {
-                    if (policy) regenerate()
+                    if (!policy) return // aria-disabled until the policy has loaded
+                    regenerate()
                     setStep('choose')
                   }}
-                  disabled={!policy}
+                  aria-disabled={!policy}
                 >
                   Continue
                 </Button>
@@ -172,7 +174,7 @@ export function AdminReset({ entry, mustChange: offerMustChange }: { entry: Entr
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={close}>Cancel</Button>
-                <Button type="submit" disabled={busy}>{busy ? 'Resetting…' : 'Reset password'}</Button>
+                <Button type="submit" aria-disabled={busy}>{busy ? 'Resetting…' : 'Reset password'}</Button>
               </DialogFooter>
             </form>
           )}

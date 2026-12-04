@@ -5,7 +5,7 @@ import { ApiError, PROBLEM } from './types'
 
 let stub: Awaited<ReturnType<typeof startStub>>
 let inits: RequestInit[]
-let noSession: ReturnType<typeof vi.fn<(next: string) => void>>
+let noSession: ReturnType<typeof vi.fn<(next: string, expired: boolean) => void>>
 let changeRequired: ReturnType<typeof vi.fn<() => void>>
 const client = () =>
   createHttpApi({
@@ -26,7 +26,7 @@ const rejects = async (p: Promise<unknown>) => {
 beforeEach(async () => {
   stub = await startStub()
   inits = []
-  noSession = vi.fn<(next: string) => void>()
+  noSession = vi.fn<(next: string, expired: boolean) => void>()
   changeRequired = vi.fn<() => void>()
 })
 afterEach(() => stub.close())
@@ -36,7 +36,25 @@ describe('http client against the stub', () => {
     const err = await rejects(client().me())
     expect(err).toBeInstanceOf(ApiError)
     expect([err.status, err.type]).toEqual([401, PROBLEM.noSession])
-    expect(noSession).toHaveBeenCalledWith('/ui/')
+    expect(noSession).toHaveBeenCalledWith('/ui/', false) // a first visit isn't 'expired'
+  })
+
+  it('a session that worked and then ended is reported as expired (S8)', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    await api.me()
+    stub.expire()
+    expect((await rejects(api.timeline())).type).toBe(PROBLEM.noSession)
+    expect(noSession).toHaveBeenCalledWith('/ui/', true)
+  })
+
+  it('every 401 after a working session says expired, even when several land at once (S8)', async () => {
+    const api = client()
+    await api.login({ username: 'maria', password: 'Old-password-1' })
+    await api.me()
+    stub.expire()
+    await Promise.all([rejects(api.timeline()), rejects(api.timeline())])
+    expect(noSession.mock.calls).toEqual([['/ui/', true], ['/ui/', true]])
   })
 
   it('wrong sign-in is its own type and does not redirect', async () => {
