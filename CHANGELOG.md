@@ -8,6 +8,11 @@ chart 0.7.0 with Talaan 0.6.0).
 
 ## [Unreleased]
 
+### Changed
+
+- The must-change hint in the password reset dialog no longer says SSSD lets the person in without
+  asking: from Talaan 0.7.0, SSSD sign-ins ask for a new password too (#48).
+
 ## [0.2.0] - 2026-12-04
 
 ### Fixed (accessibility)
