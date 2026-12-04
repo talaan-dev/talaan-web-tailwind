@@ -48,11 +48,12 @@ export function Scrubber({
       <Button variant="outline" size="icon-sm" aria-label="Previous change" aria-disabled={seq <= first.seq}
         onClick={() => seq > first.seq && onChange(seq - 1)}><ChevronLeft aria-hidden /></Button>
       <div className="relative flex-1">
+        {/* M8: ticks still ahead use muted-foreground (≥3:1); the slider's valuetext carries the "Change N of M" the counter below shows. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-2 -top-1 h-2">
           {events.map((e) => (
             <span
               key={e.seq}
-              className={'absolute top-0 h-2 w-px ' + (e.seq <= seq ? 'bg-tide' : 'bg-border')}
+              className={'absolute top-0 h-2 w-px ' + (e.seq <= seq ? 'bg-tide' : 'bg-muted-foreground')}
               style={{ left: `${((e.seq - first.seq) / span) * 100}%` }}
             />
           ))}
@@ -68,7 +69,7 @@ export function Scrubber({
             const v = Number(ev.target.value)
             onChange(v >= head.seq ? null : v)
           }}
-          aria-valuetext={`${now ? 'Now' : when(atMs)}: ${describeAt(seq)}`}
+          aria-valuetext={`Change ${seq - first.seq + 1} of ${span + 1}, ${now ? 'now' : when(atMs)}: ${describeAt(seq)}`}
           className="mt-1 h-6 w-full cursor-pointer accent-tide"
         />
       </div>
