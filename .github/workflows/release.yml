@@ -104,6 +104,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Cryptographic check of what `image` just pushed (signature + signer workflow), before any
+      # release points people at it. The runner's gh has `attestation`; a failure fails the release.
+      - name: The pushed image's provenance verifies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify "oci://${IMAGE}@${DIGEST}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --format json > "$RUNNER_TEMP/verify.json"
+          # gh is quiet without a TTY: print what was verified, as evidence in the log.
+          jq -r '.[] | "verified: \(.verificationResult.statement.subject[0].name)@sha256:\(.verificationResult.statement.subject[0].digest.sha256)",
+            "  signed by: \(.verificationResult.signature.certificate.subjectAlternativeName)"' "$RUNNER_TEMP/verify.json"
+          test "$(jq length "$RUNNER_TEMP/verify.json")" -ge 1
       - name: GitHub release with the image digest
         env:
           GH_TOKEN: ${{ github.token }}
