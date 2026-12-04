@@ -188,8 +188,10 @@ test('must change at next login: a reset with the box ticked sends the person to
 
 test('S8: when a working session ends, the sign-in page says so and returns you afterwards', async ({ page, context }) => {
   await signIn(page, 'maria', PW, '/ui/people')
+  const carla = page.getByRole('button', { name: /Carla Ramos/ })
+  await expect(carla).toBeVisible() // the list has loaded: ending the session now can't race it
   await context.clearCookies() // the session ends (expiry, or a password change elsewhere)
-  await page.getByRole('button', { name: /Carla Ramos/ }).click() // needs the server: her history
+  await carla.click() // needs the server: her history
   await expect(page).toHaveURL(/\/ui\/login\?next=.*&expired=1$/)
   await expect(page.getByRole('alert')).toHaveText('Your session has ended. Sign in again.')
   await page.getByLabel('Username').fill('maria')
