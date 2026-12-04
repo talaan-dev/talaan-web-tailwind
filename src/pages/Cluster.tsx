@@ -11,12 +11,16 @@ export function ClusterPage() {
   const s = q.data
   const err = q.error instanceof ApiError ? q.error : null
   const stale = `Couldn't refresh. This is the status from ${new Date(q.dataUpdatedAt).toLocaleTimeString()}.`
+  const leaderless = s != null && s.leader == null
+  const noLeader = 'No leader right now. Reads still work; changes wait until the members elect one.'
 
   return (
     <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <h1 className="mb-1 text-2xl font-semibold">Cluster</h1>
       {/* Always mounted: live regions inserted already filled are often missed (Carl). */}
       <p role="status" className="sr-only">{q.isError && s ? stale : ''}</p>
+      {/* Leader status: always mounted, text swapped in (see the note above). */}
+      <p role="status" className="sr-only">{leaderless ? noLeader : ''}</p>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           Which servers keep the directory, and which one takes the changes.{' '}
@@ -58,17 +62,8 @@ export function ClusterPage() {
               </div>
             ))}
           </dl>
-          {/* Always mounted, text swapped: a live region inserted already filled is often missed. */}
-          <p
-            role="status"
-            className={
-              s.leader == null ? 'mb-4 rounded-md bg-tide-soft px-3 py-2 text-sm text-tide' : 'sr-only'
-            }
-          >
-            {s.leader == null
-              ? 'No leader right now. Reads still work; changes wait until the members elect one.'
-              : ''}
-          </p>
+          {/* Visible only, no role: the sr-only status above announces it, so it is not said twice. */}
+          {leaderless && <p className="mb-4 rounded-md bg-tide-soft px-3 py-2 text-sm text-tide">{noLeader}</p>}
           <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-sm">
               <caption className="sr-only">Cluster members</caption>

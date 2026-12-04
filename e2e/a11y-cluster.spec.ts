@@ -41,11 +41,19 @@ test('M7: updates can be paused and resumed', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible() // resumed: it refreshes again
 })
 
-test('a leaderless cluster shows "No leader right now" in a status region', async ({ page }) => {
+test('losing the leader fills the always-mounted status', async ({ page }) => {
+  await page.clock.install()
   await page.goto('/ui/cluster?as=root')
-  await expect(page.getByRole('table', { name: 'Cluster members' })).toBeVisible()
-  const leaderStatus = page.getByRole('status').filter({ hasText: /No leader right now/ })
-  await expect(leaderStatus).toHaveCount(0)
-  await page.goto('/ui/cluster?as=root&cluster=leaderless')
-  await expect(leaderStatus).toBeVisible()
+  const table = page.getByRole('table', { name: 'Cluster members' })
+  await expect(table).toBeVisible()
+  // The status region sits just above the members table. Tag this node so we can prove it is the same one afterwards.
+  await table.locator('xpath=../preceding-sibling::p[@role="status"][1]').evaluate((el) => {
+    el.dataset.probe = 'leader'
+  })
+  const probe = page.locator('[data-probe=leader]')
+  await expect(probe).toBeEmpty()
+  await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search + '&cluster=leaderless'))
+  await page.clock.runFor(11_000)
+  await expect(probe).toHaveText(/No leader right now/)
+  await expect(probe).toHaveCount(1)
 })
