@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { generatePassword } from '@/lib/generate'
-import { useToast } from '@/lib/toast'
+import { useToast } from '@/lib/use-toast'
 
 type Step = 'confirm' | 'choose' | 'done'
 

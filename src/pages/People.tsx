@@ -4,9 +4,10 @@ import { first } from '@/api'
 import { Avatar } from '@/components/Avatar'
 import { Input } from '@/components/ui/input'
 import { normDn } from '@/lib/dn'
-import { Empty, gate } from '@/components/States'
+import { gate } from '@/components/gate'
+import { Empty } from '@/components/States'
 import { rdnValue } from '@/lib/format'
-import { useProfile } from '@/lib/profile'
+import { useProfile } from '@/lib/use-profile'
 import { usePeople } from '@/lib/queries'
 
 export function PeoplePage() {

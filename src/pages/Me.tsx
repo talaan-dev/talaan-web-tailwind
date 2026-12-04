@@ -5,8 +5,9 @@ import { Avatar } from '@/components/Avatar'
 import { PersonDetails } from '@/components/ProfileSheet'
 import { Button } from '@/components/ui/button'
 import { sameDn } from '@/lib/dn'
-import { Empty, gate } from '@/components/States'
-import { useProfile } from '@/lib/profile'
+import { gate } from '@/components/gate'
+import { Empty } from '@/components/States'
+import { useProfile } from '@/lib/use-profile'
 import { useMe, usePeople } from '@/lib/queries'
 
 export function MePage() {
